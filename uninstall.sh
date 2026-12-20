@@ -4,7 +4,7 @@
 #   ./uninstall.sh          (or: cyber uninstall)
 #
 # Takes out everything install.sh added: the ~/.zshrc block, the cyber command, the lsd and
-# git colors, the iTerm profile, the Claude mod, theme and status line. Tools it installed
+# git colors, the kitty.conf block, the iTerm profile, the Claude mod, theme and status line. Tools it installed
 # with Homebrew (starship, lsd, bat, fzf, jq, the font) stay: `brew uninstall` them if you like;
 # ones `cyber fetch` downloaded are in ~/.local/bin and ~/Library/Fonts. Your own lines
 # (~/.config/cyberclaude/lines.json) stay too, in case you come back.
@@ -44,6 +44,21 @@ if have git; then
   git config --global --fixed-value --unset-all include.path "$CYBER_HOME/extras/git/cyber.gitconfig" 2>/dev/null && ok "git colors removed"
 fi
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/cyberclaude"
+
+# kitty
+KITTY_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/kitty.conf"
+if [ -f "$KITTY_CONF" ] && grep -q "# >>> cyberclaude >>>" "$KITTY_CONF"; then
+  python3 - "$KITTY_CONF" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+s = re.sub(r"\n?# >>> cyberclaude >>>.*?# <<< cyberclaude <<<\n?", "\n", s, flags=re.S)
+open(p, "w").write(s.rstrip("\n") + "\n")
+PY
+  ok "kitty.conf block removed"
+fi
+QA="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/quick-access-terminal.conf"
+[ -L "$QA" ] && [ "$(readlink "$QA")" = "$CYBER_HOME/kitty/quick-access-terminal.conf" ] && rm "$QA" && ok "drop-down terminal settings removed"
 
 # iTerm
 DYN="$HOME/Library/Application Support/iTerm2/DynamicProfiles/CyberClaude.json"

@@ -10,8 +10,8 @@ path=("$CYBER_HOME/bin" $path)
 source "$CYBER_HOME/shell/settings.zsh"
 source "$CYBER_HOME/shell/cyber.zsh"
 
-# one line when a new window opens (iTerm only, not inside Claude Code)
-if [[ "$CYBER_WELCOME" != off && "$TERM_PROGRAM" == "iTerm.app" && -z "$CLAUDECODE" && -t 1 ]]; then
+# one line when a new window opens (iTerm or kitty, not inside Claude Code)
+if [[ "$CYBER_WELCOME" != off && ( "$TERM_PROGRAM" == "iTerm.app" || -n "$KITTY_WINDOW_ID" ) && -z "$CLAUDECODE" && -t 1 ]]; then
   python3 "$CYBER_HOME/shell/welcome.py"
   # once a day, in the background: is there a newer version? (shown in the line above next time)
   [[ "$CYBER_UPDATE_CHECK" != off ]] && python3 -I "$CYBER_HOME/shell/update_check.py" &>/dev/null &!

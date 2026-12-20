@@ -4,6 +4,7 @@
   cyber fetch               the missing ones of: starship lsd bat fzf jq
   cyber fetch bat fzf       just these (also when they're already installed: an upgrade)
   cyber fetch font          the JetBrains Mono Nerd Font (the prompt's icons)
+  cyber fetch yazi          optional: the Yazi file browser (type y to open it; never fetched by default)
 
 Each tool comes from its own project's latest GitHub release, ready-made for this Mac.
 The download is checked against the SHA-256 that GitHub lists for that file, and nothing
@@ -34,7 +35,9 @@ TOOLS = {
     "bat": ("sharkdp/bat", r"bat-v[\d.]+-%s-apple-darwin\.tar\.gz" % A64),
     "fzf": ("junegunn/fzf", r"fzf-[\d.]+-darwin_%s\.tar\.gz" % GO),
     "jq": ("jqlang/jq", r"jq-macos-%s" % GO),
+    "yazi": ("sxyazi/yazi", r"yazi-%s-apple-darwin\.zip" % A64),
 }
+OPTIONAL = {"yazi"}  # only fetched when you name them
 FONT = ("ryanoasis/nerd-fonts", r"JetBrainsMono\.zip")
 FONT_FILES = re.compile(r"JetBrainsMonoNerdFontMono-[A-Za-z]+\.ttf")  # the Mono set (what the profile uses)
 
@@ -74,6 +77,12 @@ def install_binary(tool, name, data):
             if member is None:
                 raise RuntimeError("%s isn't inside %s" % (tool, name))
             data = tar.extractfile(member).read()
+    elif name.endswith(".zip"):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            member = next((i for i in z.infolist() if not i.is_dir() and os.path.basename(i.filename) == tool), None)
+            if member is None:
+                raise RuntimeError("%s isn't inside %s" % (tool, name))
+            data = z.read(member)
     os.makedirs(BIN, exist_ok=True)
     dest = os.path.join(BIN, tool)
     tmp = dest + ".cyber-tmp"
@@ -115,9 +124,9 @@ def main(args):
     if platform.system() != "Darwin":
         print("%sThese downloads are the macOS builds; on other systems use your package manager.%s" % (RED, R))
         return 1
-    wanted = args or [t for t in TOOLS if not shutil.which(t)]
+    wanted = args or [t for t in TOOLS if t not in OPTIONAL and not shutil.which(t)]
     if wanted == ["all"]:
-        wanted = list(TOOLS) + ["font"]
+        wanted = [t for t in TOOLS if t not in OPTIONAL] + ["font"]
     unknown = [w for w in wanted if w not in TOOLS and w != "font"]
     if unknown:
         print("%sUnknown: %s.%s It fetches: %s, font" % (RED, ", ".join(unknown), R, ", ".join(TOOLS)))

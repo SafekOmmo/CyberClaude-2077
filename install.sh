@@ -1,5 +1,5 @@
 #!/bin/bash
-# CyberClaude installer: a Night City skin for your terminal (zsh + iTerm) and Claude Code.
+# CyberClaude installer: a Night City skin for your terminal (zsh + iTerm and/or kitty) and Claude Code.
 #
 #   ./install.sh            install, asking before anything that downloads or changes defaults
 #   ./install.sh --yes      same, answering yes to every question
@@ -15,6 +15,8 @@ CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/cyberclaude"
 BEFORE="$CONFIG/before"
 PLUGINS="$HOME/.local/share/zsh-plugins"
 DYNAMIC="$HOME/Library/Application Support/iTerm2/DynamicProfiles"
+KITTY_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
+KITTY_CONF="$KITTY_DIR/kitty.conf"
 MODE="install"
 YES=0
 for a in "$@"; do
@@ -58,6 +60,7 @@ keep() {  # keep "file" "name": a copy of file as it was before CyberClaude, mad
 keep "$HOME/.zshrc" zshrc
 keep "$HOME/.gitconfig" gitconfig
 keep "$HOME/.claude/settings.json" claude-settings.json
+keep "$KITTY_CONF" kitty.conf
 
 # ---- 2. tools -------------------------------------------------------------------------
 say "Tools"
@@ -164,6 +167,34 @@ else
   skip "iTerm not found: the profile is in iterm/ if you install it later"
 fi
 
+# ---- 5b. kitty ------------------------------------------------------------------------
+say "kitty"
+if [ -d "/Applications/kitty.app" ] || have kitty; then
+  python3 "$CYBER_HOME/kitty/make_kitty.py" >/dev/null && ok "kitty colors made"
+  mkdir -p "$KITTY_DIR" && touch "$KITTY_CONF"
+  # one marked block at the END of kitty.conf (so it wins over anything above it)
+  python3 - "$KITTY_CONF" "$CYBER_HOME/kitty/cyberclaude.conf" <<'PY'
+import re, sys
+p, inc = sys.argv[1:3]
+s = open(p).read()
+s = re.sub(r"\n?# >>> cyberclaude >>>.*?# <<< cyberclaude <<<\n?", "\n", s, flags=re.S)
+s = s.rstrip("\n") + "\n\n# >>> cyberclaude >>>\n# CyberClaude (Night City skin). Remove: `cyber uninstall`.\ninclude %s\n# <<< cyberclaude <<<\n" % inc
+open(p, "w").write(s)
+PY
+  ok "kitty.conf: one marked block at the end"
+  if grep -qE '^\s*(allow_remote_control|remote_control_password|shell_integration)\b' "$BEFORE/kitty.conf" 2>/dev/null; then
+    skip "your kitty.conf sets remote control or shell integration itself: CyberClaude's block comes last, so its values win"
+  fi
+  QA="$KITTY_DIR/quick-access-terminal.conf"
+  if [ -L "$QA" ] || [ ! -e "$QA" ]; then
+    ln -sfn "$CYBER_HOME/kitty/quick-access-terminal.conf" "$QA" && ok "drop-down terminal settings"
+  else
+    skip "kept your own quick-access-terminal.conf"
+  fi
+else
+  skip "kitty not found: nothing to set up (run ./install.sh again after installing it)"
+fi
+
 # ---- 6. Claude Code ----------------------------------------------------------------
 say "Claude Code"
 if have claude; then
@@ -185,7 +216,7 @@ else
 fi
 
 # ---- done ------------------------------------------------------------------------------
-printf '\n%s▚%s Done. Open a new iTerm tab, then type %scyber%s for settings.\n' "$YEL" "$R" "$CYAN" "$R"
+printf '\n%s▚%s Done. Open a new iTerm or kitty tab, then type %scyber%s for settings.\n' "$YEL" "$R" "$CYAN" "$R"
 printf '  %sChanged: ~/.zshrc (one block), ~/.local/bin/cyber, ~/.config/cyberclaude, ~/.config/lsd,\n' "$DIM"
-printf '  ~/.gitconfig (one include), the iTerm profile, ~/.claude (theme, status line, mod).\n'
+printf '  ~/.gitconfig (one include), the iTerm profile, ~/.config/kitty (one block), ~/.claude (theme, status line, mod).\n'
 printf '  Undo all of it: cyber uninstall%s\n\n' "$R"

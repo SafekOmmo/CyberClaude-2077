@@ -1,0 +1,37 @@
+# CyberClaude colors for Yazi. Used through YAZI_CONFIG_HOME (see shell/cyber.zsh), so your own
+# ~/.config/yazi is never touched; if you have one, CyberClaude steps aside.
+[mgr]
+cwd = { fg = "#55EAD4", bold = true }
+hovered = { fg = "#0B0B10", bg = "#C5003C", bold = true }
+preview_hovered = { underline = true }
+tab_active = { fg = "#F2F6F8", bg = "#880425", bold = true }
+tab_inactive = { fg = "#7A7F90", bg = "#1A1A24" }
+border_style = { fg = "#4A4E5C" }
+marker_selected = { fg = "#F3E600", bg = "#F3E600" }
+marker_copied = { fg = "#55EAD4", bg = "#55EAD4" }
+marker_cut = { fg = "#C5003C", bg = "#C5003C" }
+
+[mode]
+normal_main = { fg = "#0B0B10", bg = "#C5003C", bold = true }
+normal_alt = { fg = "#C5003C", bg = "#1A1A24" }
+select_main = { fg = "#0B0B10", bg = "#F3E600", bold = true }
+select_alt = { fg = "#F3E600", bg = "#1A1A24" }
+unset_main = { fg = "#0B0B10", bg = "#55EAD4", bold = true }
+unset_alt = { fg = "#55EAD4", bg = "#1A1A24" }
+
+[status]
+overall = { fg = "#D6E2E8", bg = "#1A1A24" }
+perm_type = { fg = "#55EAD4" }
+perm_read = { fg = "#F3E600" }
+perm_write = { fg = "#C5003C" }
+perm_exec = { fg = "#4BD6A1" }
+
+[filetype]
+rules = [
+  { url = "*/", fg = "#55EAD4" },
+  { is = "link", fg = "#8FF5E6", italic = true },
+  { is = "exec", fg = "#4BD6A1" },
+  { mime = "image/*", fg = "#E8C96B" },
+  { mime = "{audio,video}/*", fg = "#E8C96B" },
+  { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*}", fg = "#D9577A" },
+]

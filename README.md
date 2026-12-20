@@ -2,7 +2,7 @@
 
 A Night City skin for your Mac terminal and for Claude Code.
 
-I spend most of my day in iTerm talking to Claude, and the stock look got old. So I dressed the whole thing up in Cyberpunk colors: deep reds, cyan, a bit of yellow, a pixel-art Claude in a jacket, and a pile of sarcastic one-liners. Then I kept going, and it turned into this.
+I spend most of my day in iTerm and kitty talking to Claude, and the stock look got old. So I dressed the whole thing up in Cyberpunk colors: deep reds, cyan, a bit of yellow, a pixel-art Claude in a jacket, and a pile of sarcastic one-liners. Then I kept going, and it turned into this.
 
 Every piece can be switched off on its own, so you can keep the colors and drop the jokes, or the other way round.
 
@@ -35,26 +35,54 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 - A quiet ping when a long command finishes while you're in another app
 - A line when you quit Claude telling you how long you were jacked in
 - An iTerm profile with the colors, and three faint background designs to pick from
+- Or kitty: the same colors and font, split panes, a slanted tab bar, shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
 - `cyber rain`: digital-rain screensaver, any key stops it
 
 ![The terminal](docs/screenshots/shell.png)
 
 ## Install
 
-You need a Mac with [iTerm2](https://iterm2.com) and zsh (the default shell). Claude Code is optional: without it you just get the terminal half.
+You need a Mac with [iTerm2](https://iterm2.com) or [kitty](https://sw.kovidgoyal.net/kitty/) (or both) and zsh (the default shell). Claude Code is optional: without it you just get the terminal half.
 
 ```sh
 git clone https://github.com/SafekOmmo/CyberClaude-2077 ~/.cyberclaude
 ~/.cyberclaude/install.sh
 ```
 
-The installer checks what you have and asks before it installs anything. If you have [Homebrew](https://brew.sh), it can fetch the tools (starship, lsd, bat, fzf, jq) and the JetBrains Mono Nerd Font for you. No Homebrew, or Homebrew choking on an older Intel Mac (mine did)? It offers to download ready-made copies straight from each tool's GitHub releases instead, checks each file against the checksum GitHub lists for it, and puts them in `~/.local/bin`. `cyber fetch` does the same thing any time later. Then open a new iTerm tab.
+The installer checks what you have and asks before it installs anything. If you have [Homebrew](https://brew.sh), it can fetch the tools (starship, lsd, bat, fzf, jq) and the JetBrains Mono Nerd Font for you. No Homebrew, or Homebrew choking on an older Intel Mac (mine did)? It offers to download ready-made copies straight from each tool's GitHub releases instead, checks each file against the checksum GitHub lists for it, and puts them in `~/.local/bin`. `cyber fetch` does the same thing any time later. Then open a new iTerm or kitty tab.
 
 The first Claude session after installing shows three lines on where the switches are. You won't see them again.
 
-It changes nothing it doesn't tell you about. Your `~/.zshrc` gets one marked block at the end, `~/.gitconfig` gets one include line, and copies of both are kept in `~/.config/cyberclaude/before/` first.
+It changes nothing it doesn't tell you about. Your `~/.zshrc` gets one marked block at the end, `~/.gitconfig` gets one include line, `~/.config/kitty/kitty.conf` (if you use kitty) gets one marked block at the end, and copies of all three are kept in `~/.config/cyberclaude/before/` first.
 
 To get the full look in iTerm, pick the **CyberClaude** profile (Settings → Profiles → CyberClaude → Other Actions → Set as Default). The installer can do that for you; it waits until you quit iTerm, because iTerm overwrites its settings on the way out.
+
+## kitty
+
+If kitty is installed, the installer adds one block to the end of `~/.config/kitty/kitty.conf` that includes `kitty/cyberclaude.conf`. It gives you the same colors and font as the iTerm profile (no ligatures, no transparency, no blur: they made scrolling choppy), the welcome line, the tab titles, the quiet "job done" ping and the jack-in blip, and the tab that turns red while a long command runs. Because the block comes last, it wins over anything above it in your config. Remove it with `cyber uninstall`.
+
+| Keys | What it does |
+|---|---|
+| Cmd+D / Cmd+Shift+D | split the window side by side / top and bottom (same folder) |
+| Cmd+Option+arrows | move between splits |
+| Cmd+Ctrl+left / right | make the split narrower / wider |
+| Cmd+Shift+Enter | zoom one split, press again to go back |
+| Cmd+T | new tab in the same folder |
+| Cmd+1 … 9, Cmd+Shift+[ and ] | jump to a tab, previous / next tab (kitty's own) |
+| Cmd+Shift+I | rename the tab |
+| Cmd+Shift+left / right | move the tab along the bar |
+| Cmd+Up / Down | jump to the previous / next prompt |
+| Cmd+Shift+O | last command's output in a pager (`q` leaves) |
+| Cmd+E | put letters on every link on screen, type one to open it |
+| Cmd+Shift+E / Cmd+Option+E | the same for file paths / git hashes, copied to the clipboard |
+
+Option works as Alt, so Option+arrow jumps words like it does in iTerm. `icat photo.png` shows a picture right in the terminal. Want the tabs down the left side? kitty 0.48 and later can do it: the two lines are in `kitty/cyberclaude.conf`, commented out.
+
+The red tab uses kitty's remote control, locked down: `kitty/cyberclaude.conf` sets a password that is allowed to do exactly one thing, change a tab's color. It can't read your screen, type for you or run anything. The password is in the file because it protects nothing but the tab color.
+
+**Drop-down terminal.** `kitten quick-access-terminal` slides a terminal down from the top of the screen and hides it again when you run it a second time. The installer links its settings; the hotkey is one step only you can do, because macOS owns global shortcuts: run `kitten quick-access-terminal` once, then System Settings → Keyboard → Keyboard Shortcuts → Services → General → "Quick access to kitty" and give it a key.
+
+**Yazi (optional).** `cyber fetch yazi` downloads the [Yazi](https://yazi-rs.github.io) file browser (checksum-checked like the other tools). Type `y` to open it; when you quit, your shell is in the folder you browsed to. It shows image and file previews in kitty, and it wears the CyberClaude colors unless you have your own `~/.config/yazi`.
 
 ## Settings
 
@@ -117,7 +145,7 @@ cyber uninstall   # takes everything back out
 
 Once a day, in the background, the terminal checks this repo's `VERSION` file. When there's a newer one, the welcome line says so with the command to update. That's one small request to GitHub and nothing is sent; `cyber off update.check` turns it off.
 
-Uninstall removes the zshrc block, the git include, the iTerm profile, and the Claude mod, theme and status line. If you had your own status line or theme before, it puts those back. Your own lines stay in `~/.config/cyberclaude/lines.json` in case you come back. Tools installed through Homebrew stay (`brew uninstall` them if you want), and so do ones `cyber fetch` downloaded (they're in `~/.local/bin`).
+Uninstall removes the zshrc block, the git include, the kitty block, the iTerm profile, and the Claude mod, theme and status line. If you had your own status line or theme before, it puts those back. Your own lines stay in `~/.config/cyberclaude/lines.json` in case you come back. Tools installed through Homebrew stay (`brew uninstall` them if you want), and so do ones `cyber fetch` downloaded (they're in `~/.local/bin`).
 
 ## What's in here
 
@@ -127,8 +155,9 @@ bin/cyber                  the settings command
 tools/fetch.py             downloads the tools without Homebrew (cyber fetch)
 shell/                     zsh side: init, welcome line, error lines, did-you-mean, rain, update check
 prompt/starship.toml       the prompt
-extras/                    colors for lsd, bat and git
+extras/                    colors for lsd, bat, git and Yazi
 iterm/                     the iTerm profile, background designs and their generator
+kitty/                     the kitty settings (colors, tabs, splits, shortcuts) and the drop-down terminal
 claude/plugin/             the Claude Code mod (TypeScript, with tests)
 claude/statusline.sh       the meters under the Claude prompt
 claude/theme.json          the Claude Code color theme
@@ -140,7 +169,7 @@ Everything except the mod is plain zsh, bash or Python with no extra packages. T
 
 ## Notes
 
-- Built and used on an Intel Mac with macOS 15 and iTerm2. Apple Silicon should be fine. Linux and other terminals aren't tested; the Claude mod and most shell bits might work, the iTerm parts won't.
+- Built and used on an Intel Mac with macOS 15, iTerm2 and kitty 0.51. Apple Silicon should be fine. Linux and other terminals aren't tested; the Claude mod and most shell bits might work, the iTerm and kitty parts won't. In kitty there is no folder badge and no background line art (those are iTerm features).
 - The Claude part needs a recent Claude Code with mod support. If `claude plugin` doesn't exist on yours, run `claude update`.
 - The pixel art and all the lines are original. No game assets, logos or fonts are used.
 

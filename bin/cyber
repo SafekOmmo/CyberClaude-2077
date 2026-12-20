@@ -51,11 +51,11 @@ FEATURES = [
     ("notfound", "Terminal", '"command not found" with did-you-mean', "on", ON_OFF),
     ("jackout", "Terminal", "a line when you quit Claude", "on", ON_OFF),
     ("update.check", "Terminal", "once a day, say when a new version is out", "on", ON_OFF),
-    ("titles", "iTerm", "tab titles + folder badge", "on", ON_OFF),
-    ("tabcolor", "iTerm", "tab turns red during long commands", "on", ON_OFF),
-    ("alert", "iTerm", "ping when a long command ends while you're away", "on", ON_OFF),
-    ("alert.after", "iTerm", "seconds a command must run before that ping", "30", "number"),
-    ("sound", "iTerm", "quiet jack-in / done sounds", "on", ON_OFF),
+    ("titles", "iTerm + kitty", "tab titles (+ folder badge in iTerm)", "on", ON_OFF),
+    ("tabcolor", "iTerm + kitty", "tab turns red during long commands", "on", ON_OFF),
+    ("alert", "iTerm + kitty", "ping when a long command ends while you're away", "on", ON_OFF),
+    ("alert.after", "iTerm + kitty", "seconds a command must run before that ping", "30", "number"),
+    ("sound", "iTerm + kitty", "quiet jack-in / done sounds", "on", ON_OFF),
     ("backdrop", "iTerm", "background line art (a, b, c or off)", "b", ("a", "b", "c", "off")),
     ("quiet.hours", "Quiet hours", "no sounds or pings between these hours, e.g. 23-08", "off", "hours"),
     ("quiet.focus", "Quiet hours", "also quiet while a Mac Focus mode is on", "on", ON_OFF),
@@ -368,6 +368,10 @@ def doctor():
     row(has_font, "a Nerd Font (for the prompt's icons)", "cyber fetch font")
     dyn = os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles/CyberClaude.json")
     row(os.path.exists(dyn), "iTerm profile \"CyberClaude\"", "run ./install.sh")
+    if os.path.isdir("/Applications/kitty.app") or which("kitty"):
+        kconf = os.path.expanduser("~/.config/kitty/kitty.conf")
+        has = os.path.exists(kconf) and "# >>> cyberclaude >>>" in open(kconf, errors="replace").read()
+        row(has, "kitty set up (colors, tabs, shortcuts)", "run ./install.sh")
     row(which("claude"), "Claude Code", "https://claude.com/claude-code")
     if which("claude"):
         out = subprocess.run(["claude", "plugin", "list"], capture_output=True, text=True).stdout

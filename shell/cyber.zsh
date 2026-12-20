@@ -89,8 +89,13 @@ fi
 # removed, so a folder name or command can't smuggle escape codes of its own.
 _cyber_osc_text() { REPLY=${1//[[:cntrl:]]/} }
 _cyber_iterm() { [[ "$TERM_PROGRAM" == "iTerm.app" ]] }
+_cyber_kitty() { [[ -n "$KITTY_WINDOW_ID" ]] }
+_cyber_term() { _cyber_iterm || _cyber_kitty }     # a terminal CyberClaude knows how to talk to
 _cyber_here() { REPLY="${${PWD:t}:-/}"; [[ "$PWD" == "$HOME" ]] && REPLY="~" }
-_cyber_title() { _cyber_osc_text "$1"; printf '\e]1;%s\a' "$REPLY" }
+_cyber_title() {   # iTerm reads the "icon" title for its tab, kitty the window title
+  _cyber_osc_text "$1"
+  if _cyber_kitty; then printf '\e]2;%s\a' "$REPLY"; else printf '\e]1;%s\a' "$REPLY"; fi
+}
 _cyber_ago() {   # seconds -> 35s / 42m / 1h 05m
   local s=$1
   if (( s < 60 )); then REPLY="${s}s"
@@ -121,7 +126,7 @@ _cyber_quiet_dir() {
 }
 
 # programs that stay open on purpose: no done alert or busy tab for these
-_cyber_no_alert=(rain vim nvim vi nano less more man top htop btop ssh claude tmux watch fzf bat python3 python node irb)
+_cyber_no_alert=(rain vim nvim vi nano less more man top htop btop ssh claude tmux watch fzf bat yazi python3 python node irb)
 
 # --- iTerm badge: the current folder name (the profile shows \(user.dir)) ----------
 if [[ "$CYBER_TITLES" != off ]] && _cyber_iterm; then
@@ -137,17 +142,28 @@ fi
 # --- busy tab: bright red while a command runs longer than 3 seconds ---------------
 _cyber_busy_pid=""
 _cyber_busy_start() {
-  [[ "$CYBER_TABCOLOR" == off ]] || ! _cyber_iterm && return
+  [[ "$CYBER_TABCOLOR" == off ]] || ! _cyber_term && return
   (( ${_cyber_no_alert[(Ie)${${(z)1}[1]}]} )) && return
   local tty=$TTY
-  { sleep 3 && printf '\e]6;1;bg;red;brightness;197\a\e]6;1;bg;green;brightness;0\a\e]6;1;bg;blue;brightness;60\a' > $tty } &!
+  if _cyber_kitty; then
+    # kitty: its remote-control password only allows set-tab-color (see kitty/cyberclaude.conf)
+    { sleep 3 && kitten @ --password cyberclaude-tab set-tab-color --self active_bg='#C5003C' inactive_bg='#C5003C' >/dev/null 2>&1 </dev/null } &!
+  else
+    { sleep 3 && printf '\e]6;1;bg;red;brightness;197\a\e]6;1;bg;green;brightness;0\a\e]6;1;bg;blue;brightness;60\a' > $tty } &!
+  fi
   _cyber_busy_pid=$!
 }
 _cyber_busy_stop() {
   [[ -z "$_cyber_busy_pid" ]] && return
   kill $_cyber_busy_pid 2>/dev/null
   _cyber_busy_pid=""
-  printf '\e]6;1;bg;*;default\a'
+  if _cyber_kitty; then
+    # only undo the red if it had time to appear (the helper starts a small program)
+    (( EPOCHSECONDS - ${_cyber_start:-$EPOCHSECONDS} >= 3 )) &&
+      kitten @ --password cyberclaude-tab set-tab-color --self active_bg=NONE inactive_bg=NONE >/dev/null 2>&1 </dev/null
+  else
+    printf '\e]6;1;bg;*;default\a'
+  fi
 }
 
 # --- per command: tab title, busy tab, error line, done alert, jack-out line --------
@@ -186,15 +202,16 @@ _cyber_precmd() {
   fi
 
   # small ping when a long command ends while you're in another app
-  if (( took >= ${CYBER_ALERT_AFTER:-30} )) && [[ "$CYBER_ALERT" != off ]] && _cyber_iterm \
+  if (( took >= ${CYBER_ALERT_AFTER:-30} )) && [[ "$CYBER_ALERT" != off ]] && _cyber_term \
      && (( ! ${_cyber_no_alert[(Ie)$first]} )) && ! _cyber_quiet; then
     local front
     front=$(lsappinfo info -only name "$(lsappinfo front)" 2>/dev/null)
-    if [[ "$front" != *iTerm* ]]; then
+    if [[ "$front" != *iTerm* && "$front" != *kitty* ]]; then
       local word="Job done, choom"; (( ex != 0 )) && word="Flatlined, choom"
       local c="${cmd%%$'\n'*}"; (( ${#c} > 40 )) && c="${c[1,39]}…"
       _cyber_osc_text "$word · $c · ${took}s"
-      printf '\e]9;%s\a' "$REPLY"                                   # iTerm posts the notification
+      if _cyber_kitty; then printf '\e]99;;%s\e\\' "$REPLY"   # kitty's notification code
+      else printf '\e]9;%s\a' "$REPLY"; fi                       # iTerm posts the notification
       [[ "$CYBER_SOUND" != off ]] && afplay -v 0.25 "$CYBER_HOME/sounds/done.wav" &!   # very quiet blip
     fi
   fi
@@ -226,6 +243,22 @@ backdrop() { python3 "$CYBER_HOME/iterm/backdrop.py" "$@" }
 
 # --- "jack in" blip when a new iTerm tab or window opens -----------------------------
 # Only for the first shell in a tab (not nested shells, not Claude Code's own shells).
-if [[ "$CYBER_SOUND" != off && -z "$CLAUDECODE" && "${SHLVL:-1}" -le 1 && -t 1 ]] && _cyber_iterm; then
+if [[ "$CYBER_SOUND" != off && -z "$CLAUDECODE" && "${SHLVL:-1}" -le 1 && -t 1 ]] && _cyber_term; then
   { _cyber_quiet || afplay -v 0.2 "$CYBER_HOME/sounds/jackin.wav" } &!
+fi
+
+# --- kitty only: show pictures in the terminal with `icat photo.png` ---------------------
+_cyber_kitty && alias icat='kitten icat'
+
+# --- Yazi (optional file browser: `cyber fetch yazi`): type y, quit and your shell lands where you browsed ---
+if (( $+commands[yazi] )); then
+  [[ -d "${XDG_CONFIG_HOME:-$HOME/.config}/yazi" ]] || export YAZI_CONFIG_HOME="$CYBER_HOME/extras/yazi"
+  y() {
+    local tmp cwd
+    tmp=$(mktemp -t yazi-cwd.XXXXXX) || return
+    yazi "$@" --cwd-file="$tmp"
+    cwd=$(<"$tmp")
+    [[ -n "$cwd" && "$cwd" != "$PWD" ]] && builtin cd -- "$cwd"
+    command rm -f -- "$tmp"
+  }
 fi
