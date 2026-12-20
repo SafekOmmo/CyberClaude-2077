@@ -1,0 +1,40 @@
+# CyberClaude palette for lsd's columns (permissions, size, date, ...).
+# Accents: #880425 dark red, #C5003C red, #55EAD4 cyan. Grey #4A4E5C for low-priority info.
+user: "#55EAD4"
+group: "#4A4E5C"
+permission:
+  read: "#C8D3DA"
+  write: "#C5003C"
+  exec: "#55EAD4"
+  exec-sticky: "#880425"
+  no-access: "#4A4E5C"
+  octal: "#55EAD4"
+  acl: "#4A4E5C"
+  context: "#4A4E5C"
+date:
+  hour-old: "#55EAD4"
+  day-old: "#C8D3DA"
+  older: "#4A4E5C"
+size:
+  none: "#4A4E5C"
+  small: "#C8D3DA"
+  medium: "#55EAD4"
+  large: "#C5003C"
+inode:
+  valid: "#4A4E5C"
+  invalid: "#4A4E5C"
+links:
+  valid: "#55EAD4"
+  invalid: "#C5003C"
+tree-edge: "#880425"
+git-status:
+  default: "#4A4E5C"
+  unmodified: "#4A4E5C"
+  ignored: "#4A4E5C"
+  new-in-index: "#55EAD4"
+  new-in-workdir: "#55EAD4"
+  typechange: "#C5003C"
+  deleted: "#C5003C"
+  renamed: "#55EAD4"
+  modified: "#C5003C"
+  conflicted: "#880425"

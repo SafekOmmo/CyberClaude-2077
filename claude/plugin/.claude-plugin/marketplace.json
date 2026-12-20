@@ -1,0 +1,11 @@
+{
+  "name": "cyberclaude",
+  "owner": { "name": "CyberClaude" },
+  "plugins": [
+    {
+      "name": "cyberclaude",
+      "source": "./cyberclaude",
+      "description": "A Night City skin for Claude Code: pixel-art start screen, scanner working line, street-talk words, frames and limit warnings."
+    }
+  ]
+}

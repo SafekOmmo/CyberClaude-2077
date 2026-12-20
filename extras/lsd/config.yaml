@@ -1,0 +1,15 @@
+# lsd (colorful ls) config for CyberClaude.
+# Linked from ~/.config/lsd. File-name colors come from LS_COLORS (see ../shell/cyber.zsh).
+color:
+  when: auto
+  theme: custom        # reads colors.yaml next to this file
+icons:
+  when: auto
+  theme: fancy
+  separator: " "
+date: "+%d %b %H:%M"
+size: short
+sorting:
+  dir-grouping: first
+indicators: false
+hyperlink: auto

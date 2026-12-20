@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""cyber: CyberClaude's settings, switches and tools.
+
+  cyber                     menu: pick a number to switch it on/off
+  cyber status              everything and whether it's on
+  cyber on  <name>...       switch on   (e.g. cyber on sound claude.glitch)
+  cyber off <name>...       switch off
+  cyber set <name> <value>  e.g. cyber set backdrop c, cyber set alert.after 60
+  cyber reset               everything back to the defaults
+  cyber lines               edit every line of text (welcome lines, spinner words, tips...)
+  cyber backdrop preview    look at the background designs
+  cyber rain                digital-rain screensaver (any key stops it)
+  cyber doctor              check what's installed and wired up
+  cyber update              pull the latest version and re-apply it
+  cyber uninstall           remove CyberClaude and put your old setup back
+
+Settings live in ~/.config/cyberclaude/settings.conf (plain text, safe to edit by hand).
+Terminal changes show in a new tab; Claude changes in the next Claude session.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+HOME_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "cyberclaude")
+CONF = os.path.join(CONFIG_DIR, "settings.conf")
+CLAUDE_SETTINGS = os.path.expanduser("~/.claude/settings.json")
+STATUSLINE_CMD = "bash %s" % os.path.join(HOME_DIR, "claude", "statusline.sh")
+THEME = "custom:cyberclaude"
+
+ON_OFF = ("on", "off")
+# (name, group, what it does, default, allowed values or "number")
+FEATURES = [
+    ("welcome", "Terminal", "a random line when a window opens", "on", ON_OFF),
+    ("welcome.timed", "Terminal", "time-aware lines (late nights, Friday deploys...)", "on", ON_OFF),
+    ("welcome.hint", "Terminal", '"type cyber for settings" under that line', "on", ON_OFF),
+    ("prompt", "Terminal", "two-line prompt (Starship)", "on", ON_OFF),
+    ("ls", "Terminal", "colorful ls (lsd)", "on", ON_OFF),
+    ("cat", "Terminal", "cat shows files in color (bat)", "on", ON_OFF),
+    ("fzf", "Terminal", "Ctrl-R / Ctrl-T fuzzy search (fzf)", "on", ON_OFF),
+    ("typing", "Terminal", "ghost suggestions + live command colors", "on", ON_OFF),
+    ("errors", "Terminal", "sarcastic line when a command fails", "on", ON_OFF),
+    ("notfound", "Terminal", '"command not found" with did-you-mean', "on", ON_OFF),
+    ("jackout", "Terminal", "a line when you quit Claude", "on", ON_OFF),
+    ("titles", "iTerm", "tab titles + folder badge", "on", ON_OFF),
+    ("tabcolor", "iTerm", "tab turns red during long commands", "on", ON_OFF),
+    ("alert", "iTerm", "ping when a long command ends while you're away", "on", ON_OFF),
+    ("alert.after", "iTerm", "seconds a command must run before that ping", "30", "number"),
+    ("sound", "iTerm", "quiet jack-in / done sounds", "on", ON_OFF),
+    ("backdrop", "iTerm", "background line art (a, b, c or off)", "b", ("a", "b", "c", "off")),
+    ("claude.startscreen", "Claude Code", "pixel-art start screen", "on", ON_OFF),
+    ("claude.glitch", "Claude Code", "start screen glitches in (0.8 s)", "on", ON_OFF),
+    ("claude.spinner", "Claude Code", "Night City words while working", "on", ON_OFF),
+    ("claude.workline", "Claude Code", "scanner working line (time, tokens)", "on", ON_OFF),
+    ("claude.done", "Claude Code", '"Gig done in 12s" after each reply', "on", ON_OFF),
+    ("claude.hint", "Claude Code", "Night City hint in the empty prompt", "on", ON_OFF),
+    ("claude.tips", "Claude Code", "tips in street voice", "on", ON_OFF),
+    ("claude.warnings", "Claude Code", "pop-up past 90% of a limit", "on", ON_OFF),
+    ("claude.quips", "Claude Code", "pop-up after /compact and /clear", "on", ON_OFF),
+    ("claude.codeframes", "Claude Code", "bar + language tag on code blocks", "on", ON_OFF),
+    ("claude.frames", "Claude Code", "boxes around prompts and tool calls", "on", ON_OFF),
+    ("claude.statusbar", "Claude Code", "folder + ready/working bar", "on", ON_OFF),
+    ("claude.statusline", "Claude Code", "meters under the prompt (context, limits, cost)", "on", ON_OFF),
+    ("claude.theme", "Claude Code", "the CyberClaude color theme", "on", ON_OFF),
+]
+BY_NAME = {f[0]: f for f in FEATURES}
+
+R, RED, DRED, CYAN, YEL, TXT, GREY, DIM = (
+    "\x1b[0m", "\x1b[38;2;197;0;60m", "\x1b[38;2;136;4;37m", "\x1b[38;2;85;234;212m",
+    "\x1b[38;2;243;230;0m", "\x1b[38;2;214;226;232m", "\x1b[38;2;122;127;144m", "\x1b[38;2;74;78;92m")
+if not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
+    R = RED = DRED = CYAN = YEL = TXT = GREY = DIM = ""
+
+
+# ---- settings file ---------------------------------------------------------------
+
+def load():
+    values = {f[0]: f[3] for f in FEATURES}
+    try:
+        with open(CONF) as fh:
+            for raw in fh:
+                line = raw.split("#", 1)[0]
+                if "=" in line:
+                    k, v = (p.strip() for p in line.split("=", 1))
+                    if k in values:
+                        values[k] = v
+    except FileNotFoundError:
+        pass
+    return values
+
+
+def save(values):
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    out = ["# CyberClaude settings. Edit with `cyber` (or by hand: key = value).",
+           "# Terminal changes show in a new tab; Claude Code changes in the next Claude session.", ""]
+    group = None
+    for name, grp, what, _default, _allowed in FEATURES:
+        if grp != group:
+            out += ["", "# --- %s ---" % grp] if group else ["# --- %s ---" % grp]
+            group = grp
+        out.append("%-20s = %-4s # %s" % (name, values[name], what))
+    tmp = CONF + ".tmp"
+    with open(tmp, "w") as fh:
+        fh.write("\n".join(out) + "\n")
+    os.replace(tmp, CONF)
+
+
+def check(name, value):
+    f = BY_NAME.get(name)
+    if not f:
+        close = [n for n in BY_NAME if name in n or n.endswith("." + name)]
+        hint = " Did you mean %s?" % " or ".join(close[:3]) if close else " See `cyber status`."
+        sys.exit("%sNo setting called %r.%s%s" % (RED, name, hint, R))
+    allowed = f[4]
+    if allowed == "number":
+        if not value.isdigit():
+            sys.exit("%s%s takes a number of seconds.%s" % (RED, name, R))
+    elif value not in allowed:
+        sys.exit("%s%s takes one of: %s.%s" % (RED, name, ", ".join(allowed), R))
+    return name
+
+
+def resolve(name):
+    """`glitch` is fine for `claude.glitch` when nothing else matches."""
+    if name in BY_NAME:
+        return name
+    if "claude." + name in BY_NAME:
+        return "claude." + name
+    return name
+
+
+# ---- applying the settings that live outside the settings file -------------------------
+
+def read_claude_settings():
+    try:
+        with open(CLAUDE_SETTINGS) as fh:
+            return json.load(fh)
+    except FileNotFoundError:
+        return {}
+
+
+def write_claude_settings(data):
+    os.makedirs(os.path.dirname(CLAUDE_SETTINGS), exist_ok=True)
+    tmp = CLAUDE_SETTINGS + ".cyber.tmp"
+    with open(tmp, "w") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, CLAUDE_SETTINGS)
+
+
+def saved_before():
+    """What ~/.claude/settings.json had before CyberClaude (install.sh saves it)."""
+    try:
+        with open(os.path.join(CONFIG_DIR, "before", "claude-settings.json")) as fh:
+            return json.load(fh)
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def apply_claude(values):
+    data = read_claude_settings()
+    before = saved_before()
+    changed = False
+    if values["claude.statusline"] == "on":
+        want = {"type": "command", "command": STATUSLINE_CMD, "padding": 0}
+        if data.get("statusLine") != want:
+            data["statusLine"], changed = want, True
+    elif (data.get("statusLine") or {}).get("command") == STATUSLINE_CMD:
+        if "statusLine" in before:
+            data["statusLine"] = before["statusLine"]
+        else:
+            data.pop("statusLine")
+        changed = True
+    if values["claude.theme"] == "on":
+        if data.get("theme") != THEME:
+            data["theme"], changed = THEME, True
+    elif data.get("theme") == THEME:
+        if "theme" in before:
+            data["theme"] = before["theme"]
+        else:
+            data.pop("theme")
+        changed = True
+    if changed:
+        write_claude_settings(data)
+
+
+def apply_backdrop(value):
+    script = os.path.join(HOME_DIR, "iterm", "backdrop.py")
+    if os.path.exists(script):
+        subprocess.run([sys.executable, script, value])
+
+
+def apply(values, old):
+    if any(values[k] != old[k] for k in ("claude.statusline", "claude.theme")):
+        apply_claude(values)
+    if values["backdrop"] != old["backdrop"]:
+        apply_backdrop(values["backdrop"])
+    changed = [k for k in values if values[k] != old[k]]
+    if not changed:
+        return
+    shell = [k for k in changed if not k.startswith("claude.") and k != "backdrop"]
+    claude = [k for k in changed if k.startswith("claude.")]
+    if shell:
+        print("%s↻ Terminal: open a new tab (or run %sexec zsh%s%s) to see it.%s" % (DIM, CYAN, R, DIM, R))
+    if claude:
+        print("%s↻ Claude Code: start a new Claude session to see it.%s" % (DIM, R))
+
+
+# ---- views -----------------------------------------------------------------------------
+
+def mark(value):
+    if value == "off":
+        return "%s○ off%s" % (DIM, R)
+    if value == "on":
+        return "%s● on %s" % (CYAN, R)
+    return "%s● %-3s%s" % (YEL, value, R)
+
+
+def show(values, numbered=False):
+    group = None
+    for i, (name, grp, what, _d, _a) in enumerate(FEATURES, 1):
+        if grp != group:
+            print("\n%s▚ %s%s" % (RED, grp.upper(), R))
+            group = grp
+        num = "%s%2d%s " % (DIM, i, R) if numbered else ""
+        print("  %s%s  %s%-19s%s %s%s%s" % (num, mark(values[name]), TXT, name, R, GREY, what, R))
+
+
+def menu():
+    values = load()
+    while True:
+        print("\n%s▚ CYBERCLAUDE%s %ssettings%s" % (YEL, R, GREY, R))
+        show(values, numbered=True)
+        try:
+            raw = input("\n%sNumbers to switch (e.g. 3 12), Enter to finish:%s " % (GREY, R)).strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if not raw or raw.lower() in ("q", "quit", "exit"):
+            return
+        old = dict(values)
+        for tok in raw.replace(",", " ").split():
+            if not tok.isdigit() or not 1 <= int(tok) <= len(FEATURES):
+                print("%s%r isn't on the list.%s" % (RED, tok, R))
+                continue
+            name, _g, what, _d, allowed = FEATURES[int(tok) - 1]
+            if allowed == ON_OFF:
+                values[name] = "off" if values[name] == "on" else "on"
+            else:
+                choices = "a number of seconds" if allowed == "number" else "/".join(allowed)
+                try:
+                    v = input("%s%s (%s, now %s):%s " % (GREY, name, choices, values[name], R)).strip()
+                except (EOFError, KeyboardInterrupt):
+                    print()
+                    return
+                if v:
+                    check(name, v)
+                    values[name] = v
+        save(values)
+        apply(values, old)
+
+
+# ---- tools -----------------------------------------------------------------------------
+
+def which(cmd):
+    return shutil.which(cmd) is not None
+
+
+def doctor():
+    def row(ok, what, fix=""):
+        sign = "%s✓%s" % (CYAN, R) if ok else "%s✘%s" % (RED, R)
+        print("  %s %s%s%s" % (sign, what, ("  %s→ %s%s" % (DIM, fix, R)) if (fix and not ok) else "", ""))
+    print("%s▚ CYBERCLAUDE DOCTOR%s" % (YEL, R))
+    zshrc = os.path.expanduser("~/.zshrc")
+    wired = os.path.exists(zshrc) and "cyberclaude" in open(zshrc, errors="ignore").read()
+    row(wired, "shell wired up in ~/.zshrc", "run ./install.sh")
+    row(os.path.exists(CONF), "settings file", "run cyber reset")
+    for cmd, what in (("starship", "prompt (starship)"), ("lsd", "colorful ls (lsd)"),
+                      ("bat", "colored cat (bat)"), ("fzf", "fuzzy search (fzf)")):
+        row(which(cmd), what, "run ./install.sh, or switch it off: cyber off " + {"starship": "prompt"}.get(cmd, cmd))
+    plugins = os.path.expanduser("~/.local/share/zsh-plugins")
+    row(os.path.isdir(os.path.join(plugins, "zsh-autosuggestions")), "ghost suggestions add-on", "run ./install.sh")
+    fonts = [os.path.expanduser("~/Library/Fonts"), "/Library/Fonts"]
+    has_font = any("nerd" in f.lower() for d in fonts if os.path.isdir(d) for f in os.listdir(d))
+    row(has_font, "a Nerd Font (for the prompt's icons)", "brew install --cask font-jetbrains-mono-nerd-font")
+    dyn = os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles/CyberClaude.json")
+    row(os.path.exists(dyn), "iTerm profile \"CyberClaude\"", "run ./install.sh")
+    row(which("claude"), "Claude Code", "https://claude.com/claude-code")
+    if which("claude"):
+        out = subprocess.run(["claude", "plugin", "list"], capture_output=True, text=True).stdout
+        row("cyberclaude" in out, "Claude mod installed", "run ./install.sh")
+        data = read_claude_settings()
+        row((data.get("statusLine") or {}).get("command") == STATUSLINE_CMD, "Claude status line", "cyber on claude.statusline")
+        row(data.get("theme") == THEME, "Claude theme", "cyber on claude.theme")
+
+
+def edit_lines():
+    path = os.path.join(HOME_DIR, "claude", "plugin", "cyberclaude", "hooks", "lines.ts")
+    editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "nano"
+    print("%sEvery line CyberClaude says is in:%s %s" % (GREY, R, path))
+    print("%sKeep it valid JSON after `export const LINES = `. The Claude side updates with `cyber update`"
+          " or the next reinstall.%s" % (DIM, R))
+    if sys.stdin.isatty():
+        subprocess.run([editor, path])
+        sync_plugin()
+
+
+def sync_plugin():
+    """Push the plugin folder to Claude Code's installed copy."""
+    if which("claude"):
+        subprocess.run(["claude", "plugin", "marketplace", "update", "cyberclaude"], capture_output=True)
+        subprocess.run(["claude", "plugin", "update", "cyberclaude@cyberclaude"], capture_output=True)
+
+
+def update():
+    if os.path.isdir(os.path.join(HOME_DIR, ".git")):
+        print("%sPulling the latest version...%s" % (GREY, R))
+        r = subprocess.run(["git", "-C", HOME_DIR, "pull", "--ff-only"])
+        if r.returncode:
+            sys.exit("%sCouldn't pull (local changes?). Nothing else changed.%s" % (RED, R))
+    subprocess.run(["bash", os.path.join(HOME_DIR, "install.sh"), "--update"])
+
+
+def main(argv):
+    cmd = argv[0] if argv else ("menu" if sys.stdin.isatty() else "status")
+    rest = argv[1:]
+    if cmd in ("-h", "--help", "help"):
+        print(__doc__.strip())
+    elif cmd == "menu":
+        menu()
+    elif cmd in ("status", "list", "ls"):
+        show(load())
+        print("\n%sSwitch with %scyber on/off <name>%s%s, or just %scyber%s%s for the menu.%s" % (DIM, CYAN, R, DIM, CYAN, R, DIM, R))
+    elif cmd in ("on", "off"):
+        if not rest:
+            sys.exit("Which one? e.g. cyber %s sound" % cmd)
+        values = load()
+        old = dict(values)
+        names = []
+        for raw in rest:
+            name = check(resolve(raw), cmd) if BY_NAME.get(resolve(raw), (0, 0, 0, 0, ON_OFF))[4] == ON_OFF else resolve(raw)
+            if BY_NAME[name][4] != ON_OFF:
+                sys.exit("%s%s isn't on/off: use cyber set %s <value>.%s" % (RED, name, name, R))
+            values[name] = cmd
+            names.append(name)
+        save(values)
+        apply(values, old)
+        for name in names:
+            print("%s %s" % (mark(cmd), name))
+    elif cmd == "set":
+        if len(rest) != 2:
+            sys.exit("Use: cyber set <name> <value>   e.g. cyber set backdrop c")
+        name = check(resolve(rest[0]), rest[1])
+        values = load()
+        old = dict(values)
+        values[name] = rest[1]
+        save(values)
+        apply(values, old)
+        print("%s %s" % (mark(rest[1]), name))
+    elif cmd == "reset":
+        old = load()
+        values = {f[0]: f[3] for f in FEATURES}
+        save(values)
+        apply(values, old)
+        print("%sEverything is back to the defaults.%s" % (GREY, R))
+    elif cmd == "apply":  # used by install.sh: put the settings that live elsewhere in place
+        values = load()
+        apply_claude(values)
+        if os.path.exists(os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles")):
+            apply_backdrop(values["backdrop"])
+    elif cmd == "lines":
+        edit_lines()
+    elif cmd == "backdrop":
+        apply_backdrop(rest[0] if rest else "status")
+    elif cmd == "rain":
+        os.execvp(sys.executable, [sys.executable, os.path.join(HOME_DIR, "shell", "rain.py")])
+    elif cmd == "doctor":
+        doctor()
+    elif cmd == "update":
+        update()
+    elif cmd == "uninstall":
+        os.execvp("bash", ["bash", os.path.join(HOME_DIR, "uninstall.sh")])
+    else:
+        sys.exit("%sUnknown command %r.%s Try %scyber help%s." % (RED, cmd, R, CYAN, R))
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except BrokenPipeError:
+        pass

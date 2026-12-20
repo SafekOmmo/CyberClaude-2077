@@ -1,0 +1,59 @@
+# CyberClaude prompt: two lines, subtle.
+#   line 1: ┌ path  branch status ................. took 3s  14:32
+#   line 2: └ ❯
+# ❯ is cyan after a command that worked, red after one that failed.
+
+"$schema" = "https://starship.rs/config-schema.json"
+add_newline = true
+command_timeout = 800
+
+format = """
+[┌](#880425) $directory$git_branch$git_status$fill$cmd_duration$time
+[└](#880425) $character"""
+
+[character]
+success_symbol = "[❯](bold #55EAD4)"
+error_symbol = "[❯](bold #C5003C)"
+vimcmd_symbol = "[❮](bold #55EAD4)"
+
+[directory]
+style = "bold #55EAD4"
+format = "[$path]($style)[$read_only]($read_only_style) "
+truncation_length = 3
+truncation_symbol = "…/"
+read_only = " 󰌾"
+read_only_style = "#C5003C"
+home_symbol = "~"
+
+[git_branch]
+symbol = " "
+style = "#F3E600"
+format = "[$symbol]( #C5003C)[$branch]($style) "
+
+[git_status]
+style = "#C5003C"
+format = "([\\[$all_status$ahead_behind\\]]($style) )"
+conflicted = "="
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕⇡${ahead_count}⇣${behind_count}"
+untracked = "?${count}"
+modified = "!${count}"
+staged = "+${count}"
+deleted = "✘${count}"
+renamed = "»${count}"
+stashed = "≡"
+
+[fill]
+symbol = " "
+
+[cmd_duration]
+min_time = 2_000
+style = "#4A4E5C"
+format = "[took $duration]($style)  "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "#4A4E5C"
+format = "[ $time]($style)"

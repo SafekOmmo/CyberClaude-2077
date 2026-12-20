@@ -1,0 +1,243 @@
+// Every line of text CyberClaude shows, in one place. The shell reads this file too.
+// Edit freely: it must stay valid JSON after `export const LINES = `.
+export const LINES = {
+  "welcome": [
+    "Braindances are better I guess",
+    "Cyberware won't fix this bug, choom.",
+    "Preem commit. Shame about the tests.",
+    "Flatlined in prod. Again.",
+    "Ripperdoc says your stack trace is terminal.",
+    "Nova code, choom. Nobody can read it, but nova.",
+    "Netrunning on four hours of sleep and four immunoblockers.",
+    "Corpos want it by Monday... To hell with those chooms.",
+    "Installed new chrome. Still can't center a div.",
+    "It works on my cyberdeck.",
+    "Cyberpsychosis risk: high. Cause: npm install.",
+    "Pushed to main. Felt nothing.",
+    "Fixed one bug. Three more jacked in.",
+    "It compiled. Ship it, choom.",
+    "Rebooted the cyberdeck. Didn't help. Never does.",
+    "Legacy code. Don't look behind the Blackwall.",
+    "Eddies spent: all. Bugs fixed: some.",
+    "Night City never sleeps. Neither does this build.",
+    "Somewhere a ripperdoc is reading your regex and crying.",
+    "Merged it. Didn't read it. Preem.",
+    "git push --force. Very samurai. Very stupid.",
+    "Prod's on fire. Just Night City things.",
+    "The bug's a feature now. Corpos signed off.",
+    "Told the linter to flatline. It refused."
+  ],
+  "slogan": "WAKE UP SAMURAI, WE GOT SHIT TO BUILD",
+  "timed": {
+    "_note": "Picked instead of a welcome line 60% of the time when one fits the hour. {time} = the time now.",
+    "late_night": [
+      "It's {time}. Night City's finest hour. Go to sleep, choom.",
+      "{time} and still coding. Even the Afterlife closed hours ago.",
+      "Past midnight. Bugs breed faster in the dark, choom.",
+      "Netrunning at {time}? Your ripperdoc would like a word.",
+      "Late shift. The coffee's synthetic, the deadline isn't."
+    ],
+    "early": [
+      "Up before the corpos. Respect, choom.",
+      "Morning run. Even NCPD isn't awake yet.",
+      "Sun's barely up and you're already jacked in."
+    ],
+    "monday": [
+      "Monday. The corpos remember you exist.",
+      "Monday morning. Reboot the cyberdeck, then yourself.",
+      "New week, same bugs, fresh eddies."
+    ],
+    "friday": [
+      "Friday deploy? Bold, merc.",
+      "Friday afternoon. Push to prod and pray to the Blackwall.",
+      "Weekend's close. Don't flatline prod on the way out."
+    ],
+    "weekend": [
+      "Weekend coding? Corpos don't pay overtime, choom.",
+      "Weekend in Night City and you chose the cyberdeck. Respect.",
+      "No fixer calls on weekends. Must be a passion project."
+    ]
+  },
+  "spinner": [
+    "Jacking in",
+    "Breaching ICE",
+    "Uploading daemons",
+    "Quickhacking",
+    "Pinging the subnet",
+    "Dodging the Blackwall",
+    "Tracing the netrunner",
+    "Spoofing the access point",
+    "Decrypting the shard",
+    "Short-circuiting optics",
+    "Frying a security camera",
+    "Hacking a vending machine",
+    "Breaching a corpo server",
+    "Rewiring a drone",
+    "Overclocking",
+    "Firing up the Sandy",
+    "Installing new chrome",
+    "Visiting the ripperdoc",
+    "Popping immunosuppressants",
+    "Checking cyberpsychosis levels",
+    "Booting the Relic",
+    "Patching wetware",
+    "Defragging the biochip",
+    "Smuggling preem chrome",
+    "Bargaining with a ripperdoc",
+    "Spending some Eddies",
+    "Meeting the fixer for a job",
+    "Haggling with a vendor",
+    "Grabbing a drink at the Afterlife",
+    "Meeting a fixer at Lizzie's",
+    "Watching a braindance",
+    "Editing the braindance",
+    "Cruising through Japantown",
+    "Taking the long way through Pacifica",
+    "Avoiding Maelstrom turf",
+    "Fleeing NCPD",
+    "Fighting Trauma Team",
+    "Dodging MaxTac",
+    "Counting the eddies",
+    "Fencing stolen chips",
+    "Collecting a bounty",
+    "Bribing a bouncer",
+    "Crashing at the megabuilding",
+    "Outrunning the cops on a bike",
+    "Forming heist crew",
+    "Planning the heist",
+    "Loading Rebecca's shotguns",
+    "Checking the escape route",
+    "Saving up for the moon trip",
+    "Staring at the city lights",
+    "Going full edgerunner",
+    "Prepping the getaway car",
+    "Dodging a gang ambush",
+    "Infiltrating Arasaka Tower",
+    "Infiltrating Militech warehouse",
+    "Reading corpo emails",
+    "Selling out to a corpo (kidding)",
+    "Burning down Arasaka (code)",
+    "Stealing a prototype",
+    "Sneaking into Voodoo Boys base",
+    "Stashing gear with the Aldecaldos",
+    "Waiting out a sandstorm",
+    "Thinking it over, choom"
+  ],
+  "done": [
+    "Gig done",
+    "Flatlined it",
+    "Jacked out",
+    "Breached it",
+    "Delivered the goods",
+    "Got paid",
+    "Cleaned up the mess",
+    "Hacked through",
+    "Pulled it off",
+    "Made it out alive",
+    "Burned through it",
+    "Wrapped the job",
+    "Ghosted the ICE",
+    "Closed the contract",
+    "Cashed the eddies",
+    "Nailed it, choom",
+    "Preemed",
+    "Patched it up",
+    "Clean getaway",
+    "Delta'd",
+    "Chromed it",
+    "Paid in full",
+    "Zeroed it"
+  ],
+  "hints": [
+    "What's the gig, choom?",
+    "Name the target.",
+    "Who are we hacking today?",
+    "Got a job for me?",
+    "Spill it, choom. What's broken?",
+    "Ready to jack in.",
+    "What are we building, merc?",
+    "Point me at the problem.",
+    "Fixer's waiting. What's the job?",
+    "Talk to me, samurai."
+  ],
+  "tips": [
+    "Esc stops Claude mid-run. Every netrunner needs a kill switch.",
+    "Press Esc twice to rewind to an earlier message. Braindance editing, basically.",
+    "Shift+Tab flips between normal, auto-accept and plan mode. Pick your playstyle, choom.",
+    "Type / to see every slash command. A merc is only as good as their toolkit.",
+    "Start a message with ! to run a shell command yourself. No middleman, no fixer fee.",
+    "Type @ and a file name to point Claude at a file. Tag the target before the run.",
+    "/clear wipes the conversation. Fresh start, zero cyberpsychosis.",
+    "/compact squeezes a long chat down so it fits in memory. Defrag that biochip.",
+    "/model swaps the model. New chrome, same merc.",
+    "/resume jumps back into an old session. Your past runs never really flatline.",
+    "`claude -c` in the shell picks up your last session right where you jacked out.",
+    "Ctrl+O shows the full transcript. Every detail, like a slowed-down braindance.",
+    "Ctrl+B sends a long command to the background so you can keep working. Multitasking, corpo-style.",
+    "Ctrl+V pastes a screenshot straight into the prompt. Kiroshi optics not required.",
+    "Type \\ then Enter for a new line without sending. Plan the heist before you hit go.",
+    "/init writes a CLAUDE.md about your project. Brief the crew once, not every run.",
+    "/memory opens your CLAUDE.md files. Tell Claude the house rules, choom.",
+    "/permissions sets what Claude may do without asking. Trust is earned in Night City.",
+    "/config opens settings. Tune your rig.",
+    "/doctor checks your install when something feels off. Cheaper than a ripperdoc."
+  ],
+  "warnings": {
+    "_note": "Toasts past 90%. {p} = percent, {at} = when it resets.",
+    "ctx": [
+      "Context at {p}%. Your brain's nearly full, choom. Compact or flatline.",
+      "Context at {p}%. Even Kiroshi optics can't hold this much. Try /compact."
+    ],
+    "five_hour": [
+      "5-hour limit at {p}%. Back at {at}. Go touch grass, choom.",
+      "5-hour limit at {p}%. Eddies running dry till {at}."
+    ],
+    "seven_day": [
+      "Weekly limit at {p}%. Corpos are rationing your chrome till {at}.",
+      "Weekly limit at {p}%. Resets {at}. Pace yourself, merc."
+    ]
+  },
+  "wipe": {
+    "compact": [
+      "Memory compacted. Cheaper than a braindance.",
+      "Biochip defragged. Still remembers the important stuff.",
+      "Memory squeezed. Some details flatlined, the plot survived."
+    ],
+    "clear": [
+      "Memory wiped. Cheaper than a braindance.",
+      "Clean slate, choom. No cyberpsychosis, no context.",
+      "Wiped. Whatever happened before, didn't."
+    ]
+  },
+  "jackout": [
+    "Jacked out after {time}. Stay preem, choom.",
+    "Session over: {time} in the Net. Go touch grass.",
+    "Jacked out. {time} of netrunning, zero cyberpsychosis. Probably.",
+    "Out after {time}. The bugs will be here tomorrow.",
+    "{time} logged. Eddies earned: unclear."
+  ],
+  "shell_errors": [
+    "Flatlined.",
+    "That one's gonna leave a scar, choom.",
+    "Ripperdoc's on the way.",
+    "Signal lost. Jack in and try again.",
+    "Glitch in the system. Probably you.",
+    "Not preem.",
+    "Error logged. Ego bruised.",
+    "Night City eats code like that for breakfast.",
+    "Compile, pray, repeat.",
+    "Even a scav could've caught that.",
+    "Delta that command, choom.",
+    "Had to delta.",
+    "Even your cyberdeck is embarrassed.",
+    "That's a flatline. Try again, merc."
+  ],
+  "not_found": [
+    "Not in your cyberdeck, choom.",
+    "No such chrome installed.",
+    "Even the ripperdoc never heard of that one.",
+    "That program flatlined before it was born.",
+    "Night City has no record of that.",
+    "Typo detected. Ego intact. Barely."
+  ]
+}

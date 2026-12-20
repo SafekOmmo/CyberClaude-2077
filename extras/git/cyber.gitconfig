@@ -1,0 +1,52 @@
+# CyberClaude git colors. Included from ~/.gitconfig ([include] path = ...).
+# install.sh adds that line; uninstall.sh takes it out.
+[color]
+	ui = auto
+[color "diff"]
+	meta = "#4A4E5C"
+	frag = "#55EAD4" italic
+	func = "#4A4E5C"
+	commit = "#C5003C" bold
+	old = "#C5003C"
+	new = "#55EAD4"
+	whitespace = "#C5003C" reverse
+	oldMoved = "#880425"
+	newMoved = "#8FF5E6"
+[color "status"]
+	header = "#4A4E5C"
+	branch = "#C5003C" bold
+	localBranch = "#C5003C" bold
+	remoteBranch = "#880425"
+	added = "#55EAD4"
+	updated = "#55EAD4"
+	changed = "#C5003C"
+	untracked = "#C8D3DA"
+	unmerged = "#FF3B5C" bold
+	nobranch = "#FF3B5C" bold
+[color "branch"]
+	current = "#C5003C" bold
+	local = "#C8D3DA"
+	remote = "#880425"
+	upstream = "#880425"
+[color "decorate"]
+	HEAD = "#C5003C" bold
+	branch = "#C5003C"
+	remoteBranch = "#880425"
+	tag = "#55EAD4"
+	stash = "#4A4E5C"
+[color "grep"]
+	filename = "#55EAD4"
+	linenumber = "#4A4E5C"
+	match = "#C5003C" bold
+	separator = "#880425"
+[color "interactive"]
+	prompt = "#55EAD4" bold
+	header = "#4A4E5C"
+	help = "#4A4E5C"
+	error = "#FF3B5C"
+[diff]
+	colorMoved = default
+[pretty]
+	cyber = "format:%C(#C5003C)%h%C(reset) %C(#C8D3DA)%s%C(reset) %C(#4A4E5C)· %an · %ar%C(reset)%C(auto)%d"
+[alias]
+	lg = log --graph --pretty=cyber

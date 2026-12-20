@@ -1,0 +1,10 @@
+# build tools and caches
+.venv/
+__pycache__/
+.DS_Store
+
+# made on each machine by iterm/make_theme.py (absolute paths)
+iterm/CyberClaude.json
+
+# personal: work log, backups of my own settings, old experiments (never published)
+/private/

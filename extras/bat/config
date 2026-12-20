@@ -1,0 +1,4 @@
+# bat config for CyberClaude (found through BAT_CONFIG_DIR, set in shell/cyber.zsh).
+--theme="CyberClaude"
+--style="numbers,changes,header"
+--italic-text=always
