@@ -48,7 +48,9 @@ git clone https://github.com/SafekOmmo/CyberClaude-2077 ~/.cyberclaude
 ~/.cyberclaude/install.sh
 ```
 
-The installer checks what you have and asks before it installs anything. If you have [Homebrew](https://brew.sh), it can fetch the tools (starship, lsd, bat, fzf, jq) and the JetBrains Mono Nerd Font for you. Then open a new iTerm tab.
+The installer checks what you have and asks before it installs anything. If you have [Homebrew](https://brew.sh), it can fetch the tools (starship, lsd, bat, fzf, jq) and the JetBrains Mono Nerd Font for you. No Homebrew, or Homebrew choking on an older Intel Mac (mine did)? It offers to download ready-made copies straight from each tool's GitHub releases instead, checks each file against the checksum GitHub lists for it, and puts them in `~/.local/bin`. `cyber fetch` does the same thing any time later. Then open a new iTerm tab.
+
+The first Claude session after installing shows three lines on where the switches are. You won't see them again.
 
 It changes nothing it doesn't tell you about. Your `~/.zshrc` gets one marked block at the end, `~/.gitconfig` gets one include line, and copies of both are kept in `~/.config/cyberclaude/before/` first.
 
@@ -56,7 +58,11 @@ To get the full look in iTerm, pick the **CyberClaude** profile (Settings → Pr
 
 ## Settings
 
-Type `cyber`. You get a numbered list of everything; type the numbers you want to flip and press Enter.
+Type `cyber`. You get a numbered list of everything; type the numbers you want to flip and press Enter. At the bottom are three presets, type the name to use one:
+
+- **minimal**: keeps the colors, the prompt and the start screen, drops the jokes and sounds
+- **quiet**: no sounds, pings or pop-ups; everything else stays as it is
+- **full**: everything on
 
 ![The cyber settings menu](docs/screenshots/cyber.png)
 
@@ -67,31 +73,59 @@ cyber off sound            # no blips
 cyber off glitch tips      # "claude." is optional when the name is unique
 cyber set backdrop c       # background design a, b, c, or off
 cyber set alert.after 60   # only ping for commands longer than a minute
+cyber preset minimal       # or quiet, or full
+cyber set quiet.hours 23-08  # no sounds or pings at night
 cyber status               # everything and whether it's on
 cyber doctor               # check what's installed and wired up
-cyber lines                # edit every line of text it says
+cyber fetch                # download missing tools without Homebrew
 cyber reset                # back to the defaults
 ```
 
 Settings live in `~/.config/cyberclaude/settings.conf`, which is plain text if you prefer editing by hand. Terminal changes show up in a new tab, Claude changes in the next Claude session.
 
-All the lines (welcome lines, spinner words, done lines, tips, error jokes) are in one file, `claude/plugin/cyberclaude/hooks/lines.ts`. It's JSON with a header, so it's easy to add your own.
+### Quiet hours and quiet folders
+
+`cyber set quiet.hours 23-08` keeps it silent overnight: no blips, no pings. It also goes quiet while a Mac Focus mode is on, if macOS lets it see that (it only does when iTerm has Full Disk Access; `cyber off quiet.focus` stops it looking).
+
+For work projects or screen shares, drop an empty `.cyberquiet` file in a folder:
+
+```sh
+touch .cyberquiet
+```
+
+In that folder and everything under it, the jokes are off (error lines, spinner words, done lines, tips, the start-screen line). The colors stay.
+
+### Your own lines
+
+```sh
+cyber lines                                       # what kinds there are, and how many
+cyber lines add welcome "Coffee first, then prod."
+cyber lines add error "Skill issue, choom."
+cyber lines show welcome                          # all of them, yours marked +
+cyber lines remove welcome 25
+```
+
+Kinds: welcome, spinner, done, hint, tip, error, notfound, jackout, compact, clear, and the time-aware ones (late, early, monday, friday, weekend). `{time}` in a jackout or late line becomes the time. Yours are kept in `~/.config/cyberclaude/lines.json`, so updates never touch them. The built-in ones are in `claude/plugin/cyberclaude/hooks/lines.ts` if you want to read them all.
 
 ## Updating and removing
 
 ```sh
 cyber update      # git pull + re-apply
+cyber version     # which one you have
 cyber uninstall   # takes everything back out
 ```
 
-Uninstall removes the zshrc block, the git include, the iTerm profile, and the Claude mod, theme and status line. If you had your own status line or theme before, it puts those back. Tools installed through Homebrew stay; remove them with `brew uninstall` if you want.
+Once a day, in the background, the terminal checks this repo's `VERSION` file. When there's a newer one, the welcome line says so with the command to update. That's one small request to GitHub and nothing is sent; `cyber off update.check` turns it off.
+
+Uninstall removes the zshrc block, the git include, the iTerm profile, and the Claude mod, theme and status line. If you had your own status line or theme before, it puts those back. Your own lines stay in `~/.config/cyberclaude/lines.json` in case you come back. Tools installed through Homebrew stay (`brew uninstall` them if you want), and so do ones `cyber fetch` downloaded (they're in `~/.local/bin`).
 
 ## What's in here
 
 ```
 install.sh, uninstall.sh   setup and removal
 bin/cyber                  the settings command
-shell/                     zsh side: init, welcome line, error lines, did-you-mean, rain
+tools/fetch.py             downloads the tools without Homebrew (cyber fetch)
+shell/                     zsh side: init, welcome line, error lines, did-you-mean, rain, update check
 prompt/starship.toml       the prompt
 extras/                    colors for lsd, bat and git
 iterm/                     the iTerm profile, background designs and their generator

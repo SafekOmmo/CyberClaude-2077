@@ -5,7 +5,9 @@
 #
 # Takes out everything install.sh added: the ~/.zshrc block, the cyber command, the lsd and
 # git colors, the iTerm profile, the Claude mod, theme and status line. Tools it installed
-# with Homebrew (starship, lsd, bat, fzf, jq, the font) stay: `brew uninstall` them if you like.
+# with Homebrew (starship, lsd, bat, fzf, jq, the font) stay: `brew uninstall` them if you like;
+# ones `cyber fetch` downloaded are in ~/.local/bin and ~/Library/Fonts. Your own lines
+# (~/.config/cyberclaude/lines.json) stay too, in case you come back.
 # This folder stays too; delete it yourself when you're done.
 
 set -u
@@ -86,6 +88,8 @@ fi
 if [ -f "$BEFORE/iterm-default-profile.txt" ]; then
   rm -f "$CONFIG/settings.conf" && ok "settings removed (kept $BEFORE for the iTerm step)"
 else
-  rm -rf "$CONFIG" && ok "settings removed"
+  find "$CONFIG" -mindepth 1 -maxdepth 1 ! -name lines.json -exec rm -rf {} + 2>/dev/null
+  if [ -f "$CONFIG/lines.json" ]; then ok "settings removed (kept your own lines: $CONFIG/lines.json)"
+  else rmdir "$CONFIG" 2>/dev/null; ok "settings removed"; fi
 fi
 printf '\n%s▚%s Done. Open a new tab for a plain shell. This folder (%s) is yours to delete.\n\n' "$YEL" "$R" "$CYBER_HOME"

@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
 """cyber: CyberClaude's settings, switches and tools.
 
-  cyber                     menu: pick a number to switch it on/off
+  cyber                     menu: pick a number to switch it on/off, or a preset
   cyber status              everything and whether it's on
+  cyber preset <name>       minimal (colors, no jokes), quiet (no sounds/pings/pop-ups), full
   cyber on  <name>...       switch on   (e.g. cyber on sound claude.glitch)
   cyber off <name>...       switch off
   cyber set <name> <value>  e.g. cyber set backdrop c, cyber set alert.after 60
   cyber reset               everything back to the defaults
-  cyber lines               edit every line of text (welcome lines, spinner words, tips...)
+  cyber lines               your own lines: cyber lines add welcome "Your line here"
   cyber backdrop preview    look at the background designs
   cyber rain                digital-rain screensaver (any key stops it)
   cyber doctor              check what's installed and wired up
+  cyber fetch               download missing tools (starship, lsd, bat, fzf, jq) without Homebrew
   cyber update              pull the latest version and re-apply it
+  cyber version             which version this is
   cyber uninstall           remove CyberClaude and put your old setup back
 
 Settings live in ~/.config/cyberclaude/settings.conf (plain text, safe to edit by hand).
 Terminal changes show in a new tab; Claude changes in the next Claude session.
+An empty file called .cyberquiet in a folder switches the jokes off there (and below it).
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +31,7 @@ import sys
 HOME_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "cyberclaude")
 CONF = os.path.join(CONFIG_DIR, "settings.conf")
+MY_LINES = os.path.join(CONFIG_DIR, "lines.json")
 CLAUDE_SETTINGS = os.path.expanduser("~/.claude/settings.json")
 STATUSLINE_CMD = "bash %s" % os.path.join(HOME_DIR, "claude", "statusline.sh")
 THEME = "custom:cyberclaude"
@@ -44,12 +50,15 @@ FEATURES = [
     ("errors", "Terminal", "sarcastic line when a command fails", "on", ON_OFF),
     ("notfound", "Terminal", '"command not found" with did-you-mean', "on", ON_OFF),
     ("jackout", "Terminal", "a line when you quit Claude", "on", ON_OFF),
+    ("update.check", "Terminal", "once a day, say when a new version is out", "on", ON_OFF),
     ("titles", "iTerm", "tab titles + folder badge", "on", ON_OFF),
     ("tabcolor", "iTerm", "tab turns red during long commands", "on", ON_OFF),
     ("alert", "iTerm", "ping when a long command ends while you're away", "on", ON_OFF),
     ("alert.after", "iTerm", "seconds a command must run before that ping", "30", "number"),
     ("sound", "iTerm", "quiet jack-in / done sounds", "on", ON_OFF),
     ("backdrop", "iTerm", "background line art (a, b, c or off)", "b", ("a", "b", "c", "off")),
+    ("quiet.hours", "Quiet hours", "no sounds or pings between these hours, e.g. 23-08", "off", "hours"),
+    ("quiet.focus", "Quiet hours", "also quiet while a Mac Focus mode is on", "on", ON_OFF),
     ("claude.startscreen", "Claude Code", "pixel-art start screen", "on", ON_OFF),
     ("claude.glitch", "Claude Code", "start screen glitches in (0.8 s)", "on", ON_OFF),
     ("claude.spinner", "Claude Code", "Night City words while working", "on", ON_OFF),
@@ -66,6 +75,49 @@ FEATURES = [
     ("claude.theme", "Claude Code", "the CyberClaude color theme", "on", ON_OFF),
 ]
 BY_NAME = {f[0]: f for f in FEATURES}
+
+# Presets switch a group of things at once. Settings that take a value (backdrop, alert.after,
+# quiet.hours) are left alone. "quiet" only switches things off; the rest is left as it is.
+JOKES = ["welcome", "errors", "notfound", "jackout", "sound", "claude.glitch", "claude.spinner",
+         "claude.done", "claude.hint", "claude.tips", "claude.quips"]
+PRESETS = {
+    "minimal": ("colors only: no jokes, no sounds", {k: "off" for k in JOKES}),
+    "quiet": ("no sounds, pings or pop-ups; everything else stays",
+              {"sound": "off", "alert": "off", "claude.warnings": "off", "claude.quips": "off"}),
+    "full": ("everything on", {}),
+}
+
+
+def preset_values(name, values):
+    out = dict(values)
+    if name in ("full", "minimal"):
+        for f in FEATURES:
+            if f[4] == ON_OFF:
+                out[f[0]] = "on"
+    out.update(PRESETS[name][1])
+    return out
+
+
+# Your own lines, kept in ~/.config/cyberclaude/lines.json so updates never touch them.
+# kind -> where it goes in the built-in lines (claude/plugin/cyberclaude/hooks/lines.ts)
+LINE_KINDS = [
+    ("welcome", "welcome", "new terminal window and Claude start screen"),
+    ("spinner", "spinner", "Claude's word while it works"),
+    ("done", "done", '"Gig done" word after a reply'),
+    ("hint", "hints", "hint in Claude's empty prompt"),
+    ("tip", "tips", "tip under Claude's spinner"),
+    ("error", "shell_errors", "after a command fails"),
+    ("notfound", "not_found", "after a command that doesn't exist"),
+    ("jackout", "jackout", "when you quit Claude ({time} = how long)"),
+    ("compact", "wipe.compact", "pop-up after /compact"),
+    ("clear", "wipe.clear", "pop-up after /clear"),
+    ("late", "timed.late_night", "welcome, midnight to 5 ({time} = the time)"),
+    ("early", "timed.early", "welcome, 5 to 8 in the morning"),
+    ("monday", "timed.monday", "welcome, Monday morning"),
+    ("friday", "timed.friday", "welcome, Friday afternoon"),
+    ("weekend", "timed.weekend", "welcome, weekends"),
+]
+KIND = {k: path for k, path, _ in LINE_KINDS}
 
 R, RED, DRED, CYAN, YEL, TXT, GREY, DIM = (
     "\x1b[0m", "\x1b[38;2;197;0;60m", "\x1b[38;2;136;4;37m", "\x1b[38;2;85;234;212m",
@@ -114,12 +166,22 @@ def check(name, value):
         hint = " Did you mean %s?" % " or ".join(close[:3]) if close else " See `cyber status`."
         sys.exit("%sNo setting called %r.%s%s" % (RED, name, hint, R))
     allowed = f[4]
-    if allowed == "number":
+    if allowed == "hours":
+        if not hours_ok(value):
+            sys.exit("%s%s takes hours like 23-08 (from 23:00 to 08:00), or off.%s" % (RED, name, R))
+    elif allowed == "number":
         if not value.isdigit():
             sys.exit("%s%s takes a number of seconds.%s" % (RED, name, R))
     elif value not in allowed:
         sys.exit("%s%s takes one of: %s.%s" % (RED, name, ", ".join(allowed), R))
     return name
+
+
+def hours_ok(value):
+    if value == "off":
+        return True
+    m = re.fullmatch(r"(\d{1,2})-(\d{1,2})", value)
+    return bool(m) and all(0 <= int(x) <= 23 for x in m.groups()) and m.group(1) != m.group(2)
 
 
 def resolve(name):
@@ -228,18 +290,36 @@ def show(values, numbered=False):
         print("  %s%s  %s%-19s%s %s%s%s" % (num, mark(values[name]), TXT, name, R, GREY, what, R))
 
 
+def show_presets():
+    print("\n%s▚ PRESETS%s %stype the name%s" % (RED, R, DIM, R))
+    for name, (what, _v) in PRESETS.items():
+        print("            %s%-19s%s %s%s%s" % (YEL, name, R, GREY, what, R))  # lines up with the names above
+
+
+def use_preset(name, values):
+    old = dict(values)
+    values.update(preset_values(name, values))
+    save(values)
+    apply(values, old)
+    print("%s▚ preset %s%s%s" % (GREY, YEL, name, R))
+
+
 def menu():
     values = load()
     while True:
         print("\n%s▚ CYBERCLAUDE%s %ssettings%s" % (YEL, R, GREY, R))
         show(values, numbered=True)
+        show_presets()
         try:
-            raw = input("\n%sNumbers to switch (e.g. 3 12), Enter to finish:%s " % (GREY, R)).strip()
+            raw = input("\n%sNumbers to switch (e.g. 3 12), a preset name, or Enter to finish:%s " % (GREY, R)).strip()
         except (EOFError, KeyboardInterrupt):
             print()
             return
         if not raw or raw.lower() in ("q", "quit", "exit"):
             return
+        if raw.lower() in PRESETS:
+            use_preset(raw.lower(), values)
+            continue
         old = dict(values)
         for tok in raw.replace(",", " ").split():
             if not tok.isdigit() or not 1 <= int(tok) <= len(FEATURES):
@@ -249,7 +329,8 @@ def menu():
             if allowed == ON_OFF:
                 values[name] = "off" if values[name] == "on" else "on"
             else:
-                choices = "a number of seconds" if allowed == "number" else "/".join(allowed)
+                choices = {"number": "a number of seconds", "hours": "e.g. 23-08, or off"}.get(allowed) \
+                    if isinstance(allowed, str) else "/".join(allowed)
                 try:
                     v = input("%s%s (%s, now %s):%s " % (GREY, name, choices, values[name], R)).strip()
                 except (EOFError, KeyboardInterrupt):
@@ -272,19 +353,19 @@ def doctor():
     def row(ok, what, fix=""):
         sign = "%s✓%s" % (CYAN, R) if ok else "%s✘%s" % (RED, R)
         print("  %s %s%s%s" % (sign, what, ("  %s→ %s%s" % (DIM, fix, R)) if (fix and not ok) else "", ""))
-    print("%s▚ CYBERCLAUDE DOCTOR%s" % (YEL, R))
+    print("%s▚ CYBERCLAUDE DOCTOR%s %s%s%s" % (YEL, R, DIM, version(), R))
     zshrc = os.path.expanduser("~/.zshrc")
     wired = os.path.exists(zshrc) and "cyberclaude" in open(zshrc, errors="ignore").read()
     row(wired, "shell wired up in ~/.zshrc", "run ./install.sh")
     row(os.path.exists(CONF), "settings file", "run cyber reset")
     for cmd, what in (("starship", "prompt (starship)"), ("lsd", "colorful ls (lsd)"),
                       ("bat", "colored cat (bat)"), ("fzf", "fuzzy search (fzf)")):
-        row(which(cmd), what, "run ./install.sh, or switch it off: cyber off " + {"starship": "prompt"}.get(cmd, cmd))
+        row(which(cmd), what, "cyber fetch, or switch it off: cyber off " + {"starship": "prompt"}.get(cmd, cmd))
     plugins = os.path.expanduser("~/.local/share/zsh-plugins")
     row(os.path.isdir(os.path.join(plugins, "zsh-autosuggestions")), "ghost suggestions add-on", "run ./install.sh")
     fonts = [os.path.expanduser("~/Library/Fonts"), "/Library/Fonts"]
     has_font = any("nerd" in f.lower() for d in fonts if os.path.isdir(d) for f in os.listdir(d))
-    row(has_font, "a Nerd Font (for the prompt's icons)", "brew install --cask font-jetbrains-mono-nerd-font")
+    row(has_font, "a Nerd Font (for the prompt's icons)", "cyber fetch font")
     dyn = os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles/CyberClaude.json")
     row(os.path.exists(dyn), "iTerm profile \"CyberClaude\"", "run ./install.sh")
     row(which("claude"), "Claude Code", "https://claude.com/claude-code")
@@ -296,22 +377,103 @@ def doctor():
         row(data.get("theme") == THEME, "Claude theme", "cyber on claude.theme")
 
 
-def edit_lines():
-    path = os.path.join(HOME_DIR, "claude", "plugin", "cyberclaude", "hooks", "lines.ts")
-    editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "nano"
-    print("%sEvery line CyberClaude says is in:%s %s" % (GREY, R, path))
-    print("%sKeep it valid JSON after `export const LINES = `. The Claude side updates with `cyber update`"
-          " or the next reinstall.%s" % (DIM, R))
-    if sys.stdin.isatty():
-        subprocess.run([editor, path])
-        sync_plugin()
+def builtin_lines():
+    sys.path.insert(0, os.path.join(HOME_DIR, "shell"))
+    import lines  # shell/lines.py: reads the built-in lines
+    return lines.load(mine=False)
 
 
-def sync_plugin():
-    """Push the plugin folder to Claude Code's installed copy."""
-    if which("claude"):
-        subprocess.run(["claude", "plugin", "marketplace", "update", "cyberclaude"], capture_output=True)
-        subprocess.run(["claude", "plugin", "update", "cyberclaude@cyberclaude"], capture_output=True)
+def load_mine():
+    try:
+        with open(MY_LINES, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return {k: [x for x in v if isinstance(x, str)] for k, v in data.items() if isinstance(v, list)}
+    except (FileNotFoundError, ValueError, AttributeError):
+        return {}
+
+
+def save_mine(data):
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    tmp = MY_LINES + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump({k: v for k, v in data.items() if v}, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+    os.replace(tmp, MY_LINES)
+
+
+def at_path(data, path):
+    for part in path.split("."):
+        data = data.get(part, {}) if isinstance(data, dict) else {}
+    return data if isinstance(data, list) else []
+
+
+def kind_of(raw):
+    if raw in KIND:
+        return raw
+    for k in KIND:  # forgiving: "errors", "tips", "hints", "late_night"...
+        if raw.rstrip("s") == k or KIND[k].endswith(raw):
+            return k
+    sys.exit("%sNo line kind called %r.%s Kinds: %s" % (RED, raw, R, ", ".join(KIND)))
+
+
+def lines_cmd(rest):
+    sub = rest[0] if rest else ""
+    mine = load_mine()
+    if sub == "add":
+        if len(rest) < 3:
+            sys.exit('Use: cyber lines add <kind> "your line"   e.g. cyber lines add welcome "Coffee first, then prod."')
+        kind = kind_of(rest[1])
+        text = " ".join(rest[2:]).strip()
+        text = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", text)
+        if not text:
+            sys.exit("%sThat line is empty.%s" % (RED, R))
+        mine.setdefault(KIND[kind], []).append(text)
+        save_mine(mine)
+        print("%s+%s %s%s%s %s(%s)%s" % (CYAN, R, TXT, text, R, DIM, kind, R))
+        print("%sShows from the next terminal tab / Claude session.%s" % (DIM, R))
+    elif sub in ("remove", "rm", "delete"):
+        if len(rest) != 3 or not rest[2].isdigit():
+            sys.exit("Use: cyber lines remove <kind> <number>   (numbers from: cyber lines show <kind>)")
+        kind = kind_of(rest[1])
+        own = mine.get(KIND[kind], [])
+        n = int(rest[2]) - len(at_path(builtin_lines(), KIND[kind]))
+        if not 1 <= n <= len(own):
+            sys.exit("%sOnly your own lines can be removed (the ones marked +).%s" % (RED, R))
+        gone = own.pop(n - 1)
+        save_mine(mine)
+        print("%s-%s %s" % (RED, R, gone))
+    elif sub == "show":
+        if len(rest) != 2:
+            sys.exit("Use: cyber lines show <kind>")
+        kind = kind_of(rest[1])
+        built, own = at_path(builtin_lines(), KIND[kind]), mine.get(KIND[kind], [])
+        for i, text in enumerate(built + own, 1):
+            sign = "%s+%s" % (CYAN, R) if i > len(built) else " "
+            print("%s%3d%s %s %s" % (DIM, i, R, sign, text))
+        print("%s  + = yours. Remove one: cyber lines remove %s <number>%s" % (DIM, kind, R))
+    elif sub == "edit":
+        if not os.path.exists(MY_LINES):
+            save_mine({KIND["welcome"]: []} if not mine else mine)
+        editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "nano"
+        subprocess.run([editor, MY_LINES])
+    else:
+        built = builtin_lines()
+        print("%s▚ LINES%s %syours are kept in %s%s" % (YEL, R, DIM, MY_LINES, R))
+        for kind, path, what in LINE_KINDS:
+            n_own = len(mine.get(path, []))
+            own = "%s%-9s%s" % (CYAN, "+%d yours" % n_own if n_own else "", R)
+            print("  %s%-9s%s %s%3d%s %s %s%s%s" % (TXT, kind, R, DIM, len(at_path(built, path)), R, own, GREY, what, R))
+        print("\n%sAdd:%s    cyber lines add welcome \"Coffee first, then prod.\"" % (DIM, R))
+        print("%sSee:%s    cyber lines show welcome" % (DIM, R))
+        print("%sRemove:%s cyber lines remove welcome <number>    %sEdit all yours: cyber lines edit%s" % (DIM, R, DIM, R))
+
+
+def version():
+    try:
+        with open(os.path.join(HOME_DIR, "VERSION")) as fh:
+            return fh.read().strip()
+    except FileNotFoundError:
+        return "?"
 
 
 def update():
@@ -371,7 +533,16 @@ def main(argv):
         if os.path.exists(os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles")):
             apply_backdrop(values["backdrop"])
     elif cmd == "lines":
-        edit_lines()
+        lines_cmd(rest)
+    elif cmd == "preset":
+        if len(rest) != 1 or rest[0] not in PRESETS:
+            show_presets()
+            sys.exit("\nUse: cyber preset <name>")
+        use_preset(rest[0], load())
+    elif cmd == "fetch":
+        sys.exit(subprocess.run([sys.executable, os.path.join(HOME_DIR, "tools", "fetch.py")] + rest).returncode)
+    elif cmd in ("version", "--version", "-v"):
+        print("CyberClaude %s" % version())
     elif cmd == "backdrop":
         apply_backdrop(rest[0] if rest else "status")
     elif cmd == "rain":

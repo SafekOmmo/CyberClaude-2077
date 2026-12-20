@@ -1,5 +1,7 @@
 import type { On } from 'claude-code'
-import { expect, mock, test } from 'claude-code/testing'
+import { type Engine, expect, mock, test } from 'claude-code/testing'
+
+import { addLines } from './settings'
 
 const PROPS = {
   version: '2.1.353',
@@ -225,4 +227,62 @@ test('start screen tells where the settings are', async ($, on) => {
   await clock.advance(1000)
   expect(await ui.find({ type: 'Text', text: /\/cyber/ })).toBeDefined()
   await ui.unmount()
+})
+
+const welcome = ($: Engine, columns = 120) =>
+  $.ui.mount({
+    plugin: 'cyberclaude',
+    surface: 'terminal',
+    component: 'Welcome',
+    requestId: 'site:welcome',
+    viewport: { columns, rows: 50, isFullscreen: false },
+    props: PROPS,
+  })
+
+test('first start screen (nothing in the store yet) shows the tour', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on)
+  const ui = await welcome($)
+  await clock.advance(1000)
+  expect(await ui.find({ type: 'Text', text: /first run/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /cyber preset minimal/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('after the tour: the usual settings line, no tour', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on, { toured: true })
+  const ui = await welcome($)
+  await clock.advance(1000)
+  expect(await ui.find({ type: 'Text', text: /first run/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /in your shell/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a .cyberquiet folder (or one above) switches the jokes off', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on, { toured: true })
+  mock.env(on, { HOME: '/home/merc' })
+  on('session.cwd', () => ({ value: '/home/merc/work/app' }))
+  on('fs.read', (_$, e) => (e.path === '/home/merc/work/.cyberquiet' ? { value: '' } : { deny: 'no such file' }))
+  const done = await $.ui.mount({
+    plugin: 'cyberclaude',
+    surface: 'terminal',
+    component: 'TurnDuration',
+    props: { word: 'Baked', durationMs: 72000, isExpanded: false },
+  })
+  expect(await done.keepsBeneath()).toBe(true) // the engine's own plain line
+  await done.unmount()
+  const ui = await welcome($)
+  await clock.advance(1000)
+  expect(await ui.find({ type: 'Text', text: /Jacked in\./ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('your own lines (cyber lines add) are added after the built-in ones', async () => {
+  const target = { welcome: ['built-in'], timed: { monday: ['m'] }, slogan: 'x' }
+  addLines(target, { welcome: ['Mine\u001b[31m', '  ', 7], 'timed.monday': ['Mine too'], slogan: ['no'], 'nope.x': ['no'] })
+  expect(target.welcome).toEqual(['built-in', 'Mine[31m'])
+  expect(target.timed.monday).toEqual(['m', 'Mine too'])
+  expect(target.slogan).toBe('x')
 })

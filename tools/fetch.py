@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Download CyberClaude's tools without Homebrew (Intel and Apple Silicon Macs).
+
+  cyber fetch               the missing ones of: starship lsd bat fzf jq
+  cyber fetch bat fzf       just these (also when they're already installed: an upgrade)
+  cyber fetch font          the JetBrains Mono Nerd Font (the prompt's icons)
+
+Each tool comes from its own project's latest GitHub release, ready-made for this Mac.
+The download is checked against the SHA-256 that GitHub lists for that file, and nothing
+is installed when it doesn't match. Tools go to ~/.local/bin, the font to ~/Library/Fonts.
+"""
+import hashlib
+import io
+import json
+import os
+import platform
+import re
+import shutil
+import sys
+import tarfile
+import urllib.request
+import zipfile
+
+BIN = os.path.expanduser("~/.local/bin")
+FONTS = os.path.expanduser("~/Library/Fonts")
+INTEL = platform.machine() == "x86_64"
+A64 = "x86_64" if INTEL else "aarch64"
+GO = "amd64" if INTEL else "arm64"
+
+# tool -> (GitHub repo, the release file for this Mac)
+TOOLS = {
+    "starship": ("starship/starship", r"starship-%s-apple-darwin\.tar\.gz" % A64),
+    "lsd": ("lsd-rs/lsd", r"lsd-v[\d.]+-%s-apple-darwin\.tar\.gz" % A64),
+    "bat": ("sharkdp/bat", r"bat-v[\d.]+-%s-apple-darwin\.tar\.gz" % A64),
+    "fzf": ("junegunn/fzf", r"fzf-[\d.]+-darwin_%s\.tar\.gz" % GO),
+    "jq": ("jqlang/jq", r"jq-macos-%s" % GO),
+}
+FONT = ("ryanoasis/nerd-fonts", r"JetBrainsMono\.zip")
+FONT_FILES = re.compile(r"JetBrainsMonoNerdFontMono-[A-Za-z]+\.ttf")  # the Mono set (what the profile uses)
+
+CYAN, RED, GREY, DIM, R = "\x1b[38;2;85;234;212m", "\x1b[38;2;197;0;60m", "\x1b[38;2;122;127;144m", "\x1b[38;2;74;78;92m", "\x1b[0m"
+if not sys.stdout.isatty():
+    CYAN = RED = GREY = DIM = R = ""
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "cyberclaude-fetch", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def release_file(repo, pattern):
+    """(name, tag, bytes) of the latest release's file matching pattern, checked against GitHub's digest."""
+    rel = json.loads(get("https://api.github.com/repos/%s/releases/latest" % repo))
+    for asset in rel.get("assets", []):
+        if re.fullmatch(pattern, asset.get("name", "")):
+            digest = asset.get("digest") or ""
+            if not digest.startswith("sha256:"):
+                raise RuntimeError("GitHub lists no checksum for %s, so it isn't installed" % asset["name"])
+            url = asset["browser_download_url"]
+            if not url.startswith("https://github.com/%s/releases/download/" % repo):
+                raise RuntimeError("unexpected download address for %s" % asset["name"])
+            data = get(url)
+            if hashlib.sha256(data).hexdigest() != digest[7:]:
+                raise RuntimeError("%s didn't match its checksum, so it isn't installed" % asset["name"])
+            return asset["name"], rel.get("tag_name", ""), data
+    raise RuntimeError("no ready-made file for this Mac in %s's latest release" % repo)
+
+
+def install_binary(tool, name, data):
+    if name.endswith(".tar.gz"):
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            member = next((m for m in tar.getmembers() if m.isfile() and os.path.basename(m.name) == tool), None)
+            if member is None:
+                raise RuntimeError("%s isn't inside %s" % (tool, name))
+            data = tar.extractfile(member).read()
+    os.makedirs(BIN, exist_ok=True)
+    dest = os.path.join(BIN, tool)
+    tmp = dest + ".cyber-tmp"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.chmod(tmp, 0o755)
+    os.replace(tmp, dest)
+    return dest
+
+
+def fetch_tool(tool):
+    repo, pattern = TOOLS[tool]
+    name, tag, data = release_file(repo, pattern)
+    dest = install_binary(tool, name, data)
+    print("  %s✓%s %s %s%s → %s%s" % (CYAN, R, tool, DIM, tag, dest.replace(os.path.expanduser("~"), "~"), R))
+
+
+def fetch_font():
+    name, tag, data = release_file(*FONT)
+    os.makedirs(FONTS, exist_ok=True)
+    count = 0
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for info in z.infolist():
+            base = os.path.basename(info.filename)
+            if FONT_FILES.fullmatch(base):  # plain file names only: nothing lands outside ~/Library/Fonts
+                with open(os.path.join(FONTS, base), "wb") as fh:
+                    fh.write(z.read(info))
+                count += 1
+    if not count:
+        raise RuntimeError("no JetBrains Mono Nerd Font files in %s" % name)
+    print("  %s✓%s JetBrains Mono Nerd Font %s%s, %d files → ~/Library/Fonts%s" % (CYAN, R, DIM, tag, count, R))
+    print("    %srestart iTerm to use it%s" % (DIM, R))
+
+
+def main(args):
+    if args and args[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    if platform.system() != "Darwin":
+        print("%sThese downloads are the macOS builds; on other systems use your package manager.%s" % (RED, R))
+        return 1
+    wanted = args or [t for t in TOOLS if not shutil.which(t)]
+    if wanted == ["all"]:
+        wanted = list(TOOLS) + ["font"]
+    unknown = [w for w in wanted if w not in TOOLS and w != "font"]
+    if unknown:
+        print("%sUnknown: %s.%s It fetches: %s, font" % (RED, ", ".join(unknown), R, ", ".join(TOOLS)))
+        return 1
+    if not wanted:
+        print("%sAll tools are already here. (cyber fetch <name> to upgrade one, cyber fetch font for the font)%s" % (GREY, R))
+        return 0
+    print("%s▚ Downloading%s %s%s (%s Mac)%s" % (CYAN, R, GREY, " ".join(wanted), "Intel" if INTEL else "Apple Silicon", R))
+    failed = 0
+    for w in wanted:
+        try:
+            fetch_font() if w == "font" else fetch_tool(w)
+        except Exception as err:  # one tool failing shouldn't stop the others
+            failed += 1
+            print("  %s✘%s %s: %s" % (RED, R, w, err))
+    if any(w in TOOLS for w in wanted) and BIN not in os.environ.get("PATH", "").split(":"):
+        print("  %s~/.local/bin isn't on your PATH in this window; new tabs have it (CyberClaude adds it).%s" % (DIM, R))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,11 +1,13 @@
 # CyberClaude shell extras, sourced by shell/init.zsh. Each part has a switch (`cyber`):
-#   ls  cat  fzf  titles  tabcolor  alert  errors  notfound  sound  jackout
+#   ls  cat  fzf  titles  tabcolor  alert  errors  notfound  sound  jackout  quiet.hours  quiet.focus
+zmodload zsh/datetime
 
 # --- lines (from claude/plugin/cyberclaude/hooks/lines.ts, cached as zsh) ----------
 () {
   local src="$CYBER_HOME/claude/plugin/cyberclaude/hooks/lines.ts"
   local cache="${XDG_CACHE_HOME:-$HOME/.cache}/cyberclaude/lines.zsh"
-  if [[ ! -r "$cache" || "$src" -nt "$cache" ]]; then
+  local mine="${XDG_CONFIG_HOME:-$HOME/.config}/cyberclaude/lines.json"   # your own (cyber lines add)
+  if [[ ! -r "$cache" || "$src" -nt "$cache" || "$mine" -nt "$cache" ]]; then
     mkdir -p "${cache:h}" && python3 "$CYBER_HOME/shell/lines.py" --zsh >| "$cache" 2>/dev/null
   fi
   [[ -r "$cache" ]] && source "$cache"
@@ -97,6 +99,27 @@ _cyber_ago() {   # seconds -> 35s / 42m / 1h 05m
   fi
 }
 
+# quiet hours (quiet.hours = 23-08) or a Mac Focus mode (quiet.focus): no sounds, no pings
+_cyber_quiet() {
+  if [[ "$CYBER_QUIET_HOURS" == <->-<-> ]]; then
+    local from=$(( 10#${CYBER_QUIET_HOURS%-*} )) to=$(( 10#${CYBER_QUIET_HOURS#*-} ))
+    local now=$(( 10#$(strftime %H $EPOCHSECONDS) ))
+    if (( from < to )); then (( now >= from && now < to )) && return 0
+    else (( now >= from || now < to )) && return 0
+    fi
+  fi
+  [[ "$CYBER_QUIET_FOCUS" != off ]] && python3 -I "$CYBER_HOME/shell/focus.py" 2>/dev/null
+}
+# a .cyberquiet file here or in any folder above: no jokes (the colors stay)
+_cyber_quiet_dir() {
+  local d=$PWD
+  while true; do
+    [[ -e "$d/.cyberquiet" ]] && return 0
+    [[ "$d" == / || -z "$d" ]] && return 1
+    d=${d:h}
+  done
+}
+
 # programs that stay open on purpose: no done alert or busy tab for these
 _cyber_no_alert=(rain vim nvim vi nano less more man top htop btop ssh claude tmux watch fzf bat python3 python node irb)
 
@@ -150,7 +173,7 @@ _cyber_precmd() {
   _cyber_cmd=""
 
   # jack-out line after a Claude session (20 s or longer)
-  if [[ "$CYBER_JACKOUT" != off && "${first:t}" == claude ]] && (( took >= 20 )); then
+  if [[ "$CYBER_JACKOUT" != off && "${first:t}" == claude ]] && (( took >= 20 )) && ! _cyber_quiet_dir; then
     _cyber_ago $took
     local line=${_cyber_jackout_lines[RANDOM % ${#_cyber_jackout_lines} + 1]}
     print -r -- $'\e[38;2;122;127;144m'"▚ ${line//\{time\}/$REPLY}"$'\e[0m'
@@ -158,13 +181,13 @@ _cyber_precmd() {
   fi
 
   # sarcastic line on failure (not for Ctrl-C / Ctrl-Z)
-  if (( ex != 0 && ex != 127 && ex != 130 && ex != 146 && ex != 148 )) && [[ "$CYBER_ERRORS" != off ]]; then
+  if (( ex != 0 && ex != 127 && ex != 130 && ex != 146 && ex != 148 )) && [[ "$CYBER_ERRORS" != off ]] && ! _cyber_quiet_dir; then
     print -r -- $'\e[38;2;197;0;60m✘\e[0m \e[38;2;74;78;92m'"exit $ex · ${_cyber_err_lines[RANDOM % ${#_cyber_err_lines} + 1]}"$'\e[0m'
   fi
 
   # small ping when a long command ends while you're in another app
   if (( took >= ${CYBER_ALERT_AFTER:-30} )) && [[ "$CYBER_ALERT" != off ]] && _cyber_iterm \
-     && (( ! ${_cyber_no_alert[(Ie)$first]} )); then
+     && (( ! ${_cyber_no_alert[(Ie)$first]} )) && ! _cyber_quiet; then
     local front
     front=$(lsappinfo info -only name "$(lsappinfo front)" 2>/dev/null)
     if [[ "$front" != *iTerm* ]]; then
@@ -178,7 +201,6 @@ _cyber_precmd() {
   return $ex
 }
 
-zmodload zsh/datetime
 autoload -Uz add-zsh-hook
 add-zsh-hook preexec _cyber_preexec
 add-zsh-hook precmd _cyber_precmd
@@ -186,9 +208,10 @@ add-zsh-hook precmd _cyber_precmd
 # --- command not found: a Night City line + "did you mean" --------------------------
 if [[ "$CYBER_NOTFOUND" != off ]]; then
   command_not_found_handler() {
-    local line=${_cyber_cnf_lines[RANDOM % ${#_cyber_cnf_lines} + 1]}
+    local line=" · ${_cyber_cnf_lines[RANDOM % ${#_cyber_cnf_lines} + 1]}"
+    _cyber_quiet_dir && line=""
     _cyber_osc_text "$1"
-    print -r -- $'\e[38;2;197;0;60m✘\e[0m \e[38;2;214;226;232m'"$REPLY"$'\e[38;2;74;78;92m'": command not found · $line"$'\e[0m' >&2
+    print -r -- $'\e[38;2;197;0;60m✘\e[0m \e[38;2;214;226;232m'"$REPLY"$'\e[38;2;74;78;92m'": command not found$line"$'\e[0m' >&2
     local hit
     hit=$(print -rl -- ${(k)commands} ${(k)aliases} ${(k)functions} ${(k)builtins} \
           | python3 "$CYBER_HOME/shell/didyoumean.py" "$1" 2>/dev/null)
@@ -204,5 +227,5 @@ backdrop() { python3 "$CYBER_HOME/iterm/backdrop.py" "$@" }
 # --- "jack in" blip when a new iTerm tab or window opens -----------------------------
 # Only for the first shell in a tab (not nested shells, not Claude Code's own shells).
 if [[ "$CYBER_SOUND" != off && -z "$CLAUDECODE" && "${SHLVL:-1}" -le 1 && -t 1 ]] && _cyber_iterm; then
-  afplay -v 0.2 "$CYBER_HOME/sounds/jackin.wav" &!
+  { _cyber_quiet || afplay -v 0.2 "$CYBER_HOME/sounds/jackin.wav" } &!
 fi

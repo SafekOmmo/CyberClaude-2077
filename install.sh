@@ -64,22 +64,26 @@ say "Tools"
 missing=()
 for t in starship lsd bat fzf jq; do have "$t" && ok "$t" || missing+=("$t"); done
 if [ "${#missing[@]}" -gt 0 ] && [ "$MODE" = install ]; then
-  if have brew; then
-    if ask "Install ${missing[*]} with Homebrew?"; then
-      brew install "${missing[@]}" && ok "installed ${missing[*]}" || warn "Homebrew couldn't install some of them"
+  if have brew && ask "Install ${missing[*]} with Homebrew?"; then
+    brew install "${missing[@]}" && ok "installed ${missing[*]}" || warn "Homebrew couldn't install some of them"
+  fi
+  still=(); for t in "${missing[@]}"; do have "$t" || [ -x "$HOME/.local/bin/$t" ] || still+=("$t"); done
+  if [ "${#still[@]}" -gt 0 ]; then
+    if ask "Download ready-made ${still[*]} from their GitHub releases instead (no Homebrew needed)?"; then
+      python3 "$CYBER_HOME/tools/fetch.py" "${still[@]}" || warn "some downloads failed: try  cyber fetch  later"
+      export PATH="$HOME/.local/bin:$PATH"
     else
-      skip "skipped: ${missing[*]} (the parts that need them stay off until they're there)"
+      skip "skipped: ${still[*]} (the parts that need them stay off; cyber fetch gets them later)"
     fi
-  else
-    warn "missing: ${missing[*]}. Install them (https://brew.sh makes it one line), then run ./install.sh again."
   fi
 fi
 if ls "$HOME/Library/Fonts" /Library/Fonts 2>/dev/null | grep -qi 'nerd'; then
   ok "a Nerd Font"
-elif [ "$MODE" = install ] && have brew && ask "Install the JetBrains Mono Nerd Font (the prompt's icons need it)?"; then
-  brew install --cask font-jetbrains-mono-nerd-font && ok "JetBrains Mono Nerd Font"
+elif [ "$MODE" = install ] && ask "Install the JetBrains Mono Nerd Font (the prompt's icons need it)?"; then
+  if have brew; then brew install --cask font-jetbrains-mono-nerd-font && ok "JetBrains Mono Nerd Font"; fi
+  ls "$HOME/Library/Fonts" 2>/dev/null | grep -qi 'nerd' || python3 "$CYBER_HOME/tools/fetch.py" font
 else
-  skip "no Nerd Font: icons in the prompt show as boxes"
+  skip "no Nerd Font: icons in the prompt show as boxes (cyber fetch font gets it)"
 fi
 for p in zsh-autosuggestions zsh-syntax-highlighting; do
   if [ -d "$PLUGINS/$p" ]; then

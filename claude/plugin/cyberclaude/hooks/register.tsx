@@ -60,8 +60,17 @@ const resetText = (kind: string, iso?: string): string => {
 
 // ---- the mod ------------------------------------------------------------------------
 
+// First start screen after installing: three lines on where the switches are, then never again.
+const TOUR: Run[][] = [
+  [['▚ first run · ', C.yellow, null], ['three things worth knowing', C.grey, null]],
+  [['cyber', C.cyan, null], [' in your shell: every switch (', C.dim, null], ['/cyber', C.cyan, null], [' here lists them)', C.dim, null]],
+  [['cyber preset minimal', C.cyan, null], [': keep the colors, drop the jokes', C.dim, null]],
+  [['touch .cyberquiet', C.cyan, null], [': no jokes in that folder (work, screen shares)', C.dim, null]],
+]
+
 export const register: Register = on => {
   let line = '' // the start screen's line: one per session, stable while it redraws
+  let tour: boolean | undefined // shows the tour this session (decided once)
 
   // Status bar state (see the StatusLine hook at the end).
   let cwd = ''
@@ -83,9 +92,12 @@ export const register: Register = on => {
       text: [
         'CyberClaude features in Claude Code (● on, ○ off):',
         ...rows,
+        ...(s.quiet === 'folder' ? ['', 'This folder has a .cyberquiet file (here or above), so the jokes are off.'] : []),
         '',
         'Change them with the `cyber` command in your shell, e.g. `cyber off claude.glitch`,',
-        'or run `cyber` alone for the full menu. Changes show in the next Claude session.',
+        'or run `cyber` alone for the full menu. Presets: `cyber preset minimal` (colors, no',
+        'jokes), `quiet` (no sounds, pings or pop-ups), `full`. Your own lines: `cyber lines`.',
+        'Changes show in the next Claude session.',
       ].join('\n'),
     }
   })
@@ -98,7 +110,18 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     const p = e.props
     const cols = e.viewport?.columns ?? 120
-    if (!line) line = welcomeLine(new Date(), s['welcome.timed'] !== 'off')
+    if (!line) line = s.quiet === 'folder' ? 'Jacked in.' : welcomeLine(new Date(), s['welcome.timed'] !== 'off')
+    if (tour === undefined) {
+      tour = false
+      try {
+        if (!(await $.store.get('toured'))) {
+          tour = true
+          await $.store.set('toured', true)
+        }
+      } catch {
+        // no store here: skip the tour
+      }
+    }
 
     const blank = (n: number): Run => [' '.repeat(Math.max(0, n)), null, null]
     const widthOf = (row: Run[]) => row.reduce((w, [text]) => w + text.length, 0)
@@ -159,7 +182,13 @@ export const register: Register = on => {
         {centred(textShown ? [['━'.repeat(rule), C.deep, null]] : [], 'r')}
         {centred(textShown ? info : [], 'i')}
         {centred(textShown ? [[line, C.grey, null]] : [], 'l')}
-        {centred(textShown ? help : [], 'k')}
+        {tour ? (
+          <Box flexDirection="column" paddingTop={1}>
+            {TOUR.map((row, i) => centred(textShown ? row : [], `tour${i}`))}
+          </Box>
+        ) : (
+          centred(textShown ? help : [], 'k')
+        )}
       </Box>
     )
   })

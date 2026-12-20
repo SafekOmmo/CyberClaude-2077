@@ -4,6 +4,8 @@
 : ${CYBER_HOME:=${${(%):-%x}:A:h:h}}
 export CYBER_HOME
 path=("$CYBER_HOME/bin" $path)
+# cyber fetch puts tools in ~/.local/bin: added at the end, so your own tools still come first
+(( ${path[(Ie)$HOME/.local/bin]} )) || path+=("$HOME/.local/bin")
 
 source "$CYBER_HOME/shell/settings.zsh"
 source "$CYBER_HOME/shell/cyber.zsh"
@@ -11,6 +13,8 @@ source "$CYBER_HOME/shell/cyber.zsh"
 # one line when a new window opens (iTerm only, not inside Claude Code)
 if [[ "$CYBER_WELCOME" != off && "$TERM_PROGRAM" == "iTerm.app" && -z "$CLAUDECODE" && -t 1 ]]; then
   python3 "$CYBER_HOME/shell/welcome.py"
+  # once a day, in the background: is there a newer version? (shown in the line above next time)
+  [[ "$CYBER_UPDATE_CHECK" != off ]] && python3 -I "$CYBER_HOME/shell/update_check.py" &>/dev/null &!
 fi
 
 # two-line prompt
