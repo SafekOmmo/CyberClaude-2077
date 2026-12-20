@@ -4,6 +4,9 @@
 #   ./install.sh            install, asking before anything that downloads or changes defaults
 #   ./install.sh --yes      same, answering yes to every question
 #   ./install.sh --update   re-apply after `git pull` (no questions, nothing downloaded)
+#   ./install.sh --kitty-sessions     also turn on kitty's session/tab tools (kesh, Raycast); this
+#                                     switches kitty's remote control to a socket, read kitty/cyberclaude-sessions.conf first
+#   ./install.sh --no-kitty-sessions  turn them off again
 #
 # Safe to run again. Everything it changes is listed at the end, and ./uninstall.sh
 # (or `cyber uninstall`) takes it all back out. Copies of the files it edits are kept
@@ -19,11 +22,14 @@ KITTY_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
 KITTY_CONF="$KITTY_DIR/kitty.conf"
 MODE="install"
 YES=0
+SESSIONS=""   # kitty session tools: "" keep as is, 1 on, 0 off
 for a in "$@"; do
   case "$a" in
     --yes|-y) YES=1 ;;
     --update) MODE="update"; YES=1 ;;
-    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --kitty-sessions) SESSIONS=1 ;;
+    --no-kitty-sessions) SESSIONS=0 ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $a (try --help)"; exit 1 ;;
   esac
 done
@@ -173,22 +179,29 @@ if [ -d "/Applications/kitty.app" ] || have kitty; then
   python3 "$CYBER_HOME/kitty/make_kitty.py" >/dev/null && ok "kitty colors made"
   mkdir -p "$KITTY_DIR" && touch "$KITTY_CONF"
   # one marked block at the END of kitty.conf (so it wins over anything above it)
-  python3 - "$KITTY_CONF" "$CYBER_HOME/kitty" <<'PY'
+  [ "$SESSIONS" = 1 ] && touch "$CONFIG/kitty-sessions"
+  [ "$SESSIONS" = 0 ] && rm -f "$CONFIG/kitty-sessions"
+  WANT_SESSIONS=0; [ -f "$CONFIG/kitty-sessions" ] && WANT_SESSIONS=1
+  python3 - "$KITTY_CONF" "$CYBER_HOME/kitty" "$WANT_SESSIONS" <<'PY'
 import re, sys
-p, d = sys.argv[1:3]
+p, d, sessions = sys.argv[1:4]
 s = open(p).read()
 s = re.sub(r"\n?# >>> cyberclaude >>>.*?# <<< cyberclaude <<<\n?", "\n", s, flags=re.S)
-# the red-tab remote control is only added when you haven't set remote control yourself
+# the red-tab remote control is only added when you haven't set remote control yourself;
+# the session tools (opt-in) bring their own socket setup instead
 own_rc = re.search(r"^\s*(allow_remote_control|remote_control_password)\b", s, re.M)
 block = "include %s/cyberclaude.conf\n" % d
-if not own_rc:
+if sessions == "1":
+    block += "include %s/cyberclaude-sessions.conf\n" % d
+elif not own_rc:
     block += "include %s/cyberclaude-tabcolor.conf\n" % d
 s = s.rstrip("\n") + "\n\n# >>> cyberclaude >>>\n# CyberClaude (Night City skin). Remove: `cyber uninstall`.\n" + block + "# <<< cyberclaude <<<\n"
 open(p, "w").write(s)
-print("own" if own_rc else "ours")
 PY
   ok "kitty.conf: one marked block at the end"
-  if grep -qE '^\s*(allow_remote_control|remote_control_password)\b' "$KITTY_CONF" 2>/dev/null; then
+  if [ "$WANT_SESSIONS" = 1 ]; then
+    ok "kitty session tools on (socket remote control; --no-kitty-sessions turns them off)"
+  elif grep -qE '^\s*(allow_remote_control|remote_control_password)\b' "$KITTY_CONF" 2>/dev/null; then
     skip "your kitty.conf has its own remote control setting: left alone, so the tab just won't turn red (the rest works)"
   fi
   QA="$KITTY_DIR/quick-access-terminal.conf"

@@ -8,3 +8,6 @@ iterm/CyberClaude.json
 
 # personal: work log, backups of my own settings, old experiments (never published)
 /private/
+
+# made on each machine by kitty/make_kitty.py (absolute path to the image)
+kitty/cyberclaude-backdrop.conf

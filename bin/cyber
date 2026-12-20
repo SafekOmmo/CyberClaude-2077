@@ -252,6 +252,9 @@ def apply_backdrop(value):
     script = os.path.join(HOME_DIR, "iterm", "backdrop.py")
     if os.path.exists(script):
         subprocess.run([sys.executable, script, value])
+    kscript = os.path.join(HOME_DIR, "kitty", "make_kitty.py")
+    if os.path.exists(kscript):  # kitty uses the same designs; reload kitty (Ctrl+Cmd+,) to see it
+        subprocess.run([sys.executable, kscript, value], stdout=subprocess.DEVNULL)
 
 
 def apply(values, old):
@@ -372,6 +375,9 @@ def doctor():
         kconf = os.path.expanduser("~/.config/kitty/kitty.conf")
         has = os.path.exists(kconf) and "# >>> cyberclaude >>>" in open(kconf, errors="replace").read()
         row(has, "kitty set up (colors, tabs, shortcuts)", "run ./install.sh")
+        if has:
+            on = os.path.exists(os.path.expanduser("~/.config/cyberclaude/kitty-sessions"))
+            row(on, "kitty session tools (socket remote control, opt-in)", "optional: ./install.sh --kitty-sessions")
     row(which("claude"), "Claude Code", "https://claude.com/claude-code")
     if which("claude"):
         out = subprocess.run(["claude", "plugin", "list"], capture_output=True, text=True).stdout
@@ -535,6 +541,8 @@ def main(argv):
         values = load()
         apply_claude(values)
         if os.path.exists(os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles")):
+            apply_backdrop(values["backdrop"])
+        elif os.path.isdir("/Applications/kitty.app"):
             apply_backdrop(values["backdrop"])
     elif cmd == "lines":
         lines_cmd(rest)

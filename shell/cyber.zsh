@@ -90,6 +90,13 @@ fi
 _cyber_osc_text() { REPLY=${1//[[:cntrl:]]/} }
 _cyber_iterm() { [[ "$TERM_PROGRAM" == "iTerm.app" ]] }
 _cyber_kitty() { [[ -n "$KITTY_WINDOW_ID" ]] }
+_cyber_kitty_tab() {   # color the tab this shell is in (NONE = back to normal): over the socket if kitty has one, else the locked password
+  if [[ -n "$KITTY_LISTEN_ON" ]]; then
+    kitten @ --to "$KITTY_LISTEN_ON" set-tab-color --self active_bg=$1 inactive_bg=$1
+  else
+    kitten @ --password cyberclaude-tab set-tab-color --self active_bg=$1 inactive_bg=$1
+  fi
+}
 _cyber_term() { _cyber_iterm || _cyber_kitty }     # a terminal CyberClaude knows how to talk to
 _cyber_here() { REPLY="${${PWD:t}:-/}"; [[ "$PWD" == "$HOME" ]] && REPLY="~" }
 _cyber_title() {   # iTerm reads the "icon" title for its tab, kitty the window title
@@ -147,7 +154,7 @@ _cyber_busy_start() {
   local tty=$TTY
   if _cyber_kitty; then
     # kitty: its remote-control password only allows set-tab-color (see kitty/cyberclaude.conf)
-    { sleep 3 && kitten @ --password cyberclaude-tab set-tab-color --self active_bg='#C5003C' inactive_bg='#C5003C' >/dev/null 2>&1 </dev/null } &!
+    { sleep 3 && _cyber_kitty_tab '#C5003C' >/dev/null 2>&1 </dev/null } &!
   else
     { sleep 3 && printf '\e]6;1;bg;red;brightness;197\a\e]6;1;bg;green;brightness;0\a\e]6;1;bg;blue;brightness;60\a' > $tty } &!
   fi
@@ -160,7 +167,7 @@ _cyber_busy_stop() {
   if _cyber_kitty; then
     # only undo the red if it had time to appear (the helper starts a small program)
     (( EPOCHSECONDS - ${_cyber_start:-$EPOCHSECONDS} >= 3 )) &&
-      kitten @ --password cyberclaude-tab set-tab-color --self active_bg=NONE inactive_bg=NONE >/dev/null 2>&1 </dev/null
+      _cyber_kitty_tab NONE >/dev/null 2>&1 </dev/null
   else
     printf '\e]6;1;bg;*;default\a'
   fi

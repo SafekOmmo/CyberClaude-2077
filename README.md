@@ -35,7 +35,7 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 - A quiet ping when a long command finishes while you're in another app
 - A line when you quit Claude telling you how long you were jacked in
 - An iTerm profile with the colors, and three faint background designs to pick from
-- Or kitty: the same colors and font, split panes, a slanted tab bar, shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
+- Or kitty: the same colors and font, split panes, a small tab bar down the left side, shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
 - `cyber rain`: digital-rain screensaver, any key stops it
 
 ![The terminal](docs/screenshots/shell.png)
@@ -76,9 +76,30 @@ If kitty is installed, the installer adds one block to the end of `~/.config/kit
 | Cmd+E | put letters on every link on screen, type one to open it |
 | Cmd+Shift+E / Cmd+Option+E | the same for file paths / git hashes, copied to the clipboard |
 
-Option works as Alt, so Option+arrow jumps words like it does in iTerm. `icat photo.png` shows a picture right in the terminal. Want the tabs down the left side? kitty 0.48 and later can do it: the two lines are in `kitty/cyberclaude.conf`, commented out.
+The faint line-art background works in kitty too, faded (in kitty it is half as strong as in iTerm, and only behind the terminal text: the tab bar stays a solid black / dark red), and follows the same switch: `cyber set backdrop a|b|c|off`, then reload kitty with Ctrl+Cmd+, to see it. Off if scrolling ever feels heavy. Option works as Alt, so Option+arrow jumps words like it does in iTerm. `icat photo.png` shows a picture right in the terminal. The tab bar sits down the left side (kitty 0.48 and later), about 16 letters wide: long tab names wrap onto more lines (up to 6) instead of being cut off, and each tab starts with its number as a bold yellow circled digit (❶ ❷ ❸ …) so Cmd+1 … 9 is easy to aim. To put it back along the bottom, delete the `tab_bar_edge left` line in `kitty/cyberclaude.conf` and set `tab_bar_style powerline`.
 
-The red tab uses kitty's remote control, locked down: `kitty/cyberclaude-tabcolor.conf` sets a password that is allowed to do exactly one thing, change a tab's color. It can't read your screen, type for you or run anything. The password is in the file because it protects nothing but the tab color. If your own `kitty.conf` already sets `allow_remote_control` or `remote_control_password`, the installer leaves that file out so your choice stands; the tab then just doesn't turn red.
+The red tab uses kitty's remote control, locked down (with the session tools below on, it goes over their socket instead): `kitty/cyberclaude-tabcolor.conf` sets a password that is allowed to do exactly one thing, change a tab's color. It can't read your screen, type for you or run anything. The password is in the file because it protects nothing but the tab color. If your own `kitty.conf` already sets `allow_remote_control` or `remote_control_password`, the installer leaves that file out so your choice stands; the tab then just doesn't turn red.
+
+### Sessions and tabs (optional)
+
+A session is a saved set of tabs, splits and folders. These tools are opt-in because they switch kitty's remote control to a socket, so read this part first. Turn them on with `./install.sh --kitty-sessions` and off again with `./install.sh --no-kitty-sessions`.
+
+What it changes (`kitty/cyberclaude-sessions.conf`): `allow_remote_control socket-only` and a socket at `/tmp/kitty-socket-<pid>`. That is the safer of the two remote-control modes: escape codes printed in a window (say, from a hostile file you `cat`) can't drive kitty, only the socket can. The tradeoff: any program running as you can read and type into your kitty windows through that socket. Other users on the Mac can't connect to it.
+
+| Keys | What it does |
+|---|---|
+| Cmd+Option+S | pick a saved session (kitty's own session picker) |
+| Cmd+Option+- | jump back to the previous session |
+| Cmd+Option+Shift+S | save the tabs and splits you have now into `~/.config/kitty/sessions` |
+| Cmd+Shift+P | [kesh](https://github.com/alienxp03/kesh): a keyboard picker for projects, sessions, tabs and windows (`cyber fetch kesh`) |
+| Cmd+P | kesh: back to the previous session |
+
+Two more tools work alongside, neither needs the socket from this repo:
+
+- [kitty-session](https://github.com/mad01/kitty-session) (`ks`) runs its own kitty window where every Claude Code session is a tab, with a sidebar showing which are working, waiting for you or done. It has no prebuilt download, so build it with Go: `git clone https://github.com/mad01/kitty-session && cd kitty-session && go build -o ~/.local/bin/ks ./cmd/ks`, then put your project folders in `~/.config/ks/config.yaml` (`dirs:` list) and run `ks`.
+- The [Raycast Kitty extension](https://www.raycast.com/jerome_soyer/kitty) searches and focuses kitty tabs from Raycast. Install Raycast, then the extension from its Store. It finds the socket above by itself.
+
+Restart kitty after turning the session tools on, because the socket is only made when kitty starts.
 
 **Drop-down terminal.** `kitten quick-access-terminal` slides a terminal down from the top of the screen and hides it again when you run it a second time. The installer links its settings; the hotkey is one step only you can do, because macOS owns global shortcuts: run `kitten quick-access-terminal` once, then System Settings → Keyboard → Keyboard Shortcuts → Services → General → "Quick access to kitty" and give it a key.
 

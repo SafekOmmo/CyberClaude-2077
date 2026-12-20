@@ -5,6 +5,7 @@
   cyber fetch bat fzf       just these (also when they're already installed: an upgrade)
   cyber fetch font          the JetBrains Mono Nerd Font (the prompt's icons)
   cyber fetch yazi          optional: the Yazi file browser (type y to open it; never fetched by default)
+  cyber fetch kesh          optional: the kesh session/tab picker for kitty (see README, "Sessions and tabs")
 
 Each tool comes from its own project's latest GitHub release, ready-made for this Mac.
 The download is checked against the SHA-256 that GitHub lists for that file, and nothing
@@ -36,8 +37,9 @@ TOOLS = {
     "fzf": ("junegunn/fzf", r"fzf-[\d.]+-darwin_%s\.tar\.gz" % GO),
     "jq": ("jqlang/jq", r"jq-macos-%s" % GO),
     "yazi": ("sxyazi/yazi", r"yazi-%s-apple-darwin\.zip" % A64),
+    "kesh": ("alienxp03/kesh", r"kesh_[\d.]+_darwin_%s\.tar\.gz" % GO),
 }
-OPTIONAL = {"yazi"}  # only fetched when you name them
+OPTIONAL = {"yazi", "kesh"}  # only fetched when you name them
 FONT = ("ryanoasis/nerd-fonts", r"JetBrainsMono\.zip")
 FONT_FILES = re.compile(r"JetBrainsMonoNerdFontMono-[A-Za-z]+\.ttf")  # the Mono set (what the profile uses)
 
