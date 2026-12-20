@@ -308,7 +308,7 @@ export const register: Register = on => {
     const block = await next(e)
     return (
       <Box flexDirection="column">
-        <Text color={C.cyan}>{`▚ ${e.props.language || 'code'}`}</Text>
+        <Text color={C.cyan}>{`▚ ${(e.props.language || '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, 24) || 'code'}`}</Text>
         <Box flexDirection="row">
           <Box width={1} flexShrink={0} backgroundColor={C.deep} />
           <Box paddingLeft={1} flexDirection="column" flexGrow={1}>

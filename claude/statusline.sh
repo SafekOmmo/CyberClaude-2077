@@ -69,12 +69,18 @@ if [ -n "$dir" ]; then
     [ "$dir" = "$HOME" ] && name="~"
     top+="${SEP}${YELLOW}${name}${R}"
   fi
-  branch=$(git -C "$dir" --no-optional-locks branch --show-current 2>/dev/null)
+  # git with a folder's own fsmonitor/hooks switched off: a downloaded repo can't run code through the status bar
+  g() { git -c core.fsmonitor=false -c core.hooksPath=/dev/null -C "$dir" --no-optional-locks "$@"; }
+  branch=$(g branch --show-current 2>/dev/null)
   if [ -n "$branch" ]; then
     seg="${DRED} ${R}${WHITE}${branch}${R}"
-    [ -n "$(git -C "$dir" --no-optional-locks status --porcelain --untracked-files=no 2>/dev/null | head -1)" ] \
-      && seg+="${PINK}*${R}"
-    if counts=$(git -C "$dir" --no-optional-locks rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null); then
+    # the * (unsaved changes) needs `git status`, which can run filter programs; a folder that sets up
+    # its own filters (not your global ones, like git-lfs) is skipped instead of trusted
+    if ! g config --show-scope --get-regexp '^filter\.' 2>/dev/null | grep -Eq '^(local|worktree)[[:space:]]'; then
+      [ -n "$(g status --porcelain --untracked-files=no 2>/dev/null | head -1)" ] \
+        && seg+="${PINK}*${R}"
+    fi
+    if counts=$(g rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null); then
       behind=${counts%%[[:space:]]*}; ahead=${counts##*[[:space:]]}
       [ "${ahead:-0}" -gt 0 ] && seg+="${CYAN}↑${ahead}${R}"
       [ "${behind:-0}" -gt 0 ] && seg+="${CYAN}↓${behind}${R}"
