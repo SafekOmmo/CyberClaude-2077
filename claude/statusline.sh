@@ -76,8 +76,10 @@ if [ -n "$dir" ]; then
     seg="${DRED} ${R}${WHITE}${branch}${R}"
     # the * (unsaved changes) needs `git status`, which can run filter programs; a folder that sets up
     # its own filters (not your global ones, like git-lfs) is skipped instead of trusted
-    if ! g config --show-scope --get-regexp '^filter\.' 2>/dev/null | grep -Eq '^(local|worktree)[[:space:]]'; then
-      [ -n "$(g status --porcelain --untracked-files=no 2>/dev/null | head -1)" ] \
+    # nested repos (submodules) are left out of the check; if git can't answer, skip rather than guess
+    filters=$(g config --show-scope --get-regexp '^filter\.' 2>/dev/null); rc=$?
+    if [ "$rc" -le 1 ] && ! printf '%s\n' "$filters" | grep -Eq '^(local|worktree)[[:space:]]'; then
+      [ -n "$(g status --porcelain --untracked-files=no --ignore-submodules=all 2>/dev/null | head -1)" ] \
         && seg+="${PINK}*${R}"
     fi
     if counts=$(g rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null); then
