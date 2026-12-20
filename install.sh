@@ -173,17 +173,23 @@ if [ -d "/Applications/kitty.app" ] || have kitty; then
   python3 "$CYBER_HOME/kitty/make_kitty.py" >/dev/null && ok "kitty colors made"
   mkdir -p "$KITTY_DIR" && touch "$KITTY_CONF"
   # one marked block at the END of kitty.conf (so it wins over anything above it)
-  python3 - "$KITTY_CONF" "$CYBER_HOME/kitty/cyberclaude.conf" <<'PY'
+  python3 - "$KITTY_CONF" "$CYBER_HOME/kitty" <<'PY'
 import re, sys
-p, inc = sys.argv[1:3]
+p, d = sys.argv[1:3]
 s = open(p).read()
 s = re.sub(r"\n?# >>> cyberclaude >>>.*?# <<< cyberclaude <<<\n?", "\n", s, flags=re.S)
-s = s.rstrip("\n") + "\n\n# >>> cyberclaude >>>\n# CyberClaude (Night City skin). Remove: `cyber uninstall`.\ninclude %s\n# <<< cyberclaude <<<\n" % inc
+# the red-tab remote control is only added when you haven't set remote control yourself
+own_rc = re.search(r"^\s*(allow_remote_control|remote_control_password)\b", s, re.M)
+block = "include %s/cyberclaude.conf\n" % d
+if not own_rc:
+    block += "include %s/cyberclaude-tabcolor.conf\n" % d
+s = s.rstrip("\n") + "\n\n# >>> cyberclaude >>>\n# CyberClaude (Night City skin). Remove: `cyber uninstall`.\n" + block + "# <<< cyberclaude <<<\n"
 open(p, "w").write(s)
+print("own" if own_rc else "ours")
 PY
   ok "kitty.conf: one marked block at the end"
-  if grep -qE '^\s*(allow_remote_control|remote_control_password|shell_integration)\b' "$BEFORE/kitty.conf" 2>/dev/null; then
-    skip "your kitty.conf sets remote control or shell integration itself: CyberClaude's block comes last, so its values win"
+  if grep -qE '^\s*(allow_remote_control|remote_control_password)\b' "$KITTY_CONF" 2>/dev/null; then
+    skip "your kitty.conf has its own remote control setting: left alone, so the tab just won't turn red (the rest works)"
   fi
   QA="$KITTY_DIR/quick-access-terminal.conf"
   if [ -L "$QA" ] || [ ! -e "$QA" ]; then

@@ -78,7 +78,7 @@ If kitty is installed, the installer adds one block to the end of `~/.config/kit
 
 Option works as Alt, so Option+arrow jumps words like it does in iTerm. `icat photo.png` shows a picture right in the terminal. Want the tabs down the left side? kitty 0.48 and later can do it: the two lines are in `kitty/cyberclaude.conf`, commented out.
 
-The red tab uses kitty's remote control, locked down: `kitty/cyberclaude.conf` sets a password that is allowed to do exactly one thing, change a tab's color. It can't read your screen, type for you or run anything. The password is in the file because it protects nothing but the tab color.
+The red tab uses kitty's remote control, locked down: `kitty/cyberclaude-tabcolor.conf` sets a password that is allowed to do exactly one thing, change a tab's color. It can't read your screen, type for you or run anything. The password is in the file because it protects nothing but the tab color. If your own `kitty.conf` already sets `allow_remote_control` or `remote_control_password`, the installer leaves that file out so your choice stands; the tab then just doesn't turn red.
 
 **Drop-down terminal.** `kitten quick-access-terminal` slides a terminal down from the top of the screen and hides it again when you run it a second time. The installer links its settings; the hotkey is one step only you can do, because macOS owns global shortcuts: run `kitten quick-access-terminal` once, then System Settings → Keyboard → Keyboard Shortcuts → Services → General → "Quick access to kitty" and give it a key.
 
