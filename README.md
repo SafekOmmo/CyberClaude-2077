@@ -35,7 +35,7 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 - A quiet ping when a long command finishes while you're in another app
 - A line when you quit Claude telling you how long you were jacked in
 - An iTerm profile with the colors, and three faint background designs to pick from
-- Or kitty: the same colors and font, split panes, a small tab bar down the left side, shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
+- Or kitty: the same colors and font, split panes, tab cards down the left side with git branch and Claude status, shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
 - `cyber rain`: digital-rain screensaver, any key stops it
 
 ![The terminal](docs/screenshots/shell.png)
@@ -74,9 +74,26 @@ If kitty is installed, the installer adds one block to the end of `~/.config/kit
 | Cmd+Up / Down | jump to the previous / next prompt |
 | Cmd+Shift+O | last command's output in a pager (`q` leaves) |
 | Cmd+E | put letters on every link on screen, type one to open it |
+| Cmd+Shift+L | pick an error like `file.py:42` on screen and open it at that line in VS Code (change the editor in `kitty/cyberclaude.conf`) |
 | Cmd+Shift+E / Cmd+Option+E | the same for file paths / git hashes, copied to the clipboard |
 
-The faint line-art background works in kitty too, faded (in kitty it is half as strong as in iTerm, and only behind the terminal text: the tab bar stays a solid black / dark red), and follows the same switch: `cyber set backdrop a|b|c|off`, then reload kitty with Ctrl+Cmd+, to see it. Off if scrolling ever feels heavy. Option works as Alt, so Option+arrow jumps words like it does in iTerm. `icat photo.png` shows a picture right in the terminal. The tab bar sits down the left side (kitty 0.48 and later), about 16 letters wide: long tab names wrap onto more lines (up to 6) instead of being cut off, and each tab starts with its number as a bold yellow circled digit (❶ ❷ ❸ …) so Cmd+1 … 9 is easy to aim. To put it back along the bottom, delete the `tab_bar_edge left` line in `kitty/cyberclaude.conf` and set `tab_bar_style powerline`.
+The faint line-art background works in kitty too, at half the strength it has in iTerm, and only behind the terminal text (the tab bar stays solid). It follows the same switch: `cyber set backdrop a|b|c|off`. Off if scrolling ever feels heavy. Option works as Alt, so Option+arrow jumps words like it does in iTerm. `icat photo.png` shows a picture right in the terminal.
+
+**Tabs.** The tab bar sits down the left side (kitty 0.48 and later), about 22 letters wide, and each tab is a small dark card with faint diagonal lines in its empty part; the open one is a little redder, with cyan text. Long names wrap onto more lines, lined up under the first letter of the name. Each card shows:
+
+```
+ 1 HolonGTA · npm             yellow number, then the name
+   overnight                  the git branch of the folder that tab is in
+   ◆ needs you                what Claude is doing, if a Claude is running in that tab
+```
+
+Names are kept short: a shell tab shows the folder and the program without its options (`HolonGTA · npm run dev` becomes `HolonGTA · npm`), and a title Claude sets is cut to its first few words without filler (`Fix the login bug in auth module` becomes `Fix login bug`). A name you type yourself (Cmd+Shift+I) is shown as you wrote it.
+
+The status line appears when a Claude Code session in the tab reports it (kitty 0.51 and Claude Code 2.1.295 or later): `● working`, `◆ needs you` (a question or permission prompt is waiting), `✓ done` (finished while you were in another tab; it clears once you look), `✘ error`. No Claude, no status line. `cyber set tabbar bottom` puts the bar back along the bottom as one slanted line per tab (`left` returns it). The tab titles come from `kitty/tab_bar.py`, which only reads the tab's folder, `.git/HEAD` and the status kitty already keeps; if you have your own `~/.config/kitty/tab_bar.py` the installer leaves it alone and tabs show plain names.
+
+`cyber set backdrop` and `cyber set tabbar` reload kitty by themselves when the session tools are on (they need kitty's socket), and `cyber reload` does it on demand. Without them, press Ctrl+Cmd+, in kitty.
+
+**Coming back.** After you log out, restart or shut down, kitty reopens with the same windows, tabs, splits, folders and scrollback (programs other than the shell aren't restarted). A plain Cmd+Q doesn't count: save a layout with Cmd+Option+Shift+S (session tools) and bring it back with Cmd+Option+S. kitty keeps the saved state encrypted, with the key in your login keychain; any program running as you can still read it, as it can your shell history.
 
 The red tab uses kitty's remote control, locked down (with the session tools below on, it goes over their socket instead): `kitty/cyberclaude-tabcolor.conf` sets a password that is allowed to do exactly one thing, change a tab's color. It can't read your screen, type for you or run anything. The password is in the file because it protects nothing but the tab color. If your own `kitty.conf` already sets `allow_remote_control` or `remote_control_password`, the installer leaves that file out so your choice stands; the tab then just doesn't turn red.
 

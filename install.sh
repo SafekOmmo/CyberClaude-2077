@@ -204,6 +204,13 @@ PY
   elif grep -qE '^\s*(allow_remote_control|remote_control_password)\b' "$KITTY_CONF" 2>/dev/null; then
     skip "your kitty.conf has its own remote control setting: left alone, so the tab just won't turn red (the rest works)"
   fi
+  # the tab title script (number, name, git branch, Claude status): linked as kitty's tab_bar.py unless you have your own
+  TB="$KITTY_DIR/tab_bar.py"
+  if [ -L "$TB" ] || [ ! -e "$TB" ]; then
+    ln -sfn "$CYBER_HOME/kitty/tab_bar.py" "$TB" && ok "tab titles (git branch, Claude status)"
+  else
+    skip "kept your own tab_bar.py: the tabs will show their plain names"
+  fi
   QA="$KITTY_DIR/quick-access-terminal.conf"
   if [ -L "$QA" ] || [ ! -e "$QA" ]; then
     ln -sfn "$CYBER_HOME/kitty/quick-access-terminal.conf" "$QA" && ok "drop-down terminal settings"

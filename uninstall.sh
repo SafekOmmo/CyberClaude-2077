@@ -57,6 +57,8 @@ open(p, "w").write(s.rstrip("\n") + "\n")
 PY
   ok "kitty.conf block removed"
 fi
+TB="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/tab_bar.py"
+[ -L "$TB" ] && [ "$(readlink "$TB")" = "$CYBER_HOME/kitty/tab_bar.py" ] && rm "$TB" && ok "tab title script removed"
 QA="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/quick-access-terminal.conf"
 [ -L "$QA" ] && [ "$(readlink "$QA")" = "$CYBER_HOME/kitty/quick-access-terminal.conf" ] && rm "$QA" && ok "drop-down terminal settings removed"
 

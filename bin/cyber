@@ -10,6 +10,7 @@
   cyber reset               everything back to the defaults
   cyber lines               your own lines: cyber lines add welcome "Your line here"
   cyber backdrop preview    look at the background designs
+  cyber reload              reload kitty's settings right now (needs the kitty session tools)
   cyber rain                digital-rain screensaver (any key stops it)
   cyber doctor              check what's installed and wired up
   cyber fetch               download missing tools (starship, lsd, bat, fzf, jq) without Homebrew
@@ -25,6 +26,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -56,7 +58,8 @@ FEATURES = [
     ("alert", "iTerm + kitty", "ping when a long command ends while you're away", "on", ON_OFF),
     ("alert.after", "iTerm + kitty", "seconds a command must run before that ping", "30", "number"),
     ("sound", "iTerm + kitty", "quiet jack-in / done sounds", "on", ON_OFF),
-    ("backdrop", "iTerm", "background line art (a, b, c or off)", "b", ("a", "b", "c", "off")),
+    ("backdrop", "iTerm + kitty", "background line art (a, b, c or off)", "b", ("a", "b", "c", "off")),
+    ("tabbar", "kitty", "tab bar on the left or at the bottom", "left", ("left", "bottom")),
     ("quiet.hours", "Quiet hours", "no sounds or pings between these hours, e.g. 23-08", "off", "hours"),
     ("quiet.focus", "Quiet hours", "also quiet while a Mac Focus mode is on", "on", ON_OFF),
     ("claude.startscreen", "Claude Code", "pixel-art start screen", "on", ON_OFF),
@@ -252,20 +255,51 @@ def apply_backdrop(value):
     script = os.path.join(HOME_DIR, "iterm", "backdrop.py")
     if os.path.exists(script):
         subprocess.run([sys.executable, script, value])
-    kscript = os.path.join(HOME_DIR, "kitty", "make_kitty.py")
-    if os.path.exists(kscript):  # kitty uses the same designs; reload kitty (Ctrl+Cmd+,) to see it
-        subprocess.run([sys.executable, kscript, value], stdout=subprocess.DEVNULL)
+    if value in ("a", "b", "c", "off"):
+        apply_kitty()
 
+
+def apply_kitty():
+    """Rewrite kitty's generated settings (background, tab bar) from settings.conf, then reload kitty."""
+    kscript = os.path.join(HOME_DIR, "kitty", "make_kitty.py")
+    if os.path.exists(kscript) and (os.path.isdir("/Applications/kitty.app") or shutil.which("kitty")):
+        subprocess.run([sys.executable, kscript], stdout=subprocess.DEVNULL)
+        reload_kitty()
+
+
+def reload_kitty(quiet=False):
+    """Tell every running kitty to reload its settings, through its socket (the kitty session tools make one)."""
+    import glob
+    kitten = shutil.which("kitten") or "/Applications/kitty.app/Contents/MacOS/kitten"
+    done = 0
+    for sock in glob.glob("/tmp/kitty-socket-*"):
+        try:
+            st = os.lstat(sock)   # only sockets that are really sockets and are yours (/tmp is shared)
+            if not stat.S_ISSOCK(st.st_mode) or st.st_uid != os.getuid():
+                continue
+            r = subprocess.run([kitten, "@", "--to", "unix:" + sock, "load-config"], capture_output=True, timeout=5,
+                               stdin=subprocess.DEVNULL)
+            done += r.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    if done:
+        if not quiet:
+            print("%s↻ kitty reloaded.%s" % (DIM, R))
+    elif os.path.isdir("/Applications/kitty.app") and not quiet:
+        print("%s↻ kitty: press Ctrl+Cmd+, to reload (or turn on the session tools: ./install.sh --kitty-sessions).%s" % (DIM, R))
+    return done
 
 def apply(values, old):
     if any(values[k] != old[k] for k in ("claude.statusline", "claude.theme")):
         apply_claude(values)
     if values["backdrop"] != old["backdrop"]:
         apply_backdrop(values["backdrop"])
+    elif values["tabbar"] != old["tabbar"]:
+        apply_kitty()
     changed = [k for k in values if values[k] != old[k]]
     if not changed:
         return
-    shell = [k for k in changed if not k.startswith("claude.") and k != "backdrop"]
+    shell = [k for k in changed if not k.startswith("claude.") and k not in ("backdrop", "tabbar")]
     claude = [k for k in changed if k.startswith("claude.")]
     if shell:
         print("%s↻ Terminal: open a new tab (or run %sexec zsh%s%s) to see it.%s" % (DIM, CYAN, R, DIM, R))
@@ -557,6 +591,9 @@ def main(argv):
         print("CyberClaude %s" % version())
     elif cmd == "backdrop":
         apply_backdrop(rest[0] if rest else "status")
+    elif cmd == "reload":
+        if not reload_kitty():
+            sys.exit(1)
     elif cmd == "rain":
         os.execvp(sys.executable, [sys.executable, os.path.join(HOME_DIR, "shell", "rain.py")])
     elif cmd == "doctor":
