@@ -354,7 +354,7 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box borderStyle="round" borderColor={C.deep} backgroundColor={C.panel} paddingX={1}>
-        <Text color={C.red} bold>{'\u{F054} '}</Text>
+        <Text color={C.cyan} bold>{'◈ '}</Text>
         <Text color={C.text}>{e.props.text}</Text>
       </Box>
     )
