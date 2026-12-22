@@ -69,8 +69,9 @@ if [ -n "$dir" ]; then
     [ "$dir" = "$HOME" ] && name="~"
     top+="${SEP}${YELLOW}${name}${R}"
   fi
-  # git with a folder's own fsmonitor/hooks switched off: a downloaded repo can't run code through the status bar
-  g() { git -c core.fsmonitor=false -c core.hooksPath=/dev/null -C "$dir" --no-optional-locks "$@"; }
+  # git with a folder's own fsmonitor/hooks switched off, and no fetching (a "partial clone" can name a command
+  # to fetch missing files with): a downloaded repo can't run code through the status bar
+  g() { GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL= git -c safe.bareRepository=explicit -c core.fsmonitor=false -c core.hooksPath=/dev/null -C "$dir" --no-optional-locks "$@"; }
   branch=$(g branch --show-current 2>/dev/null)
   if [ -n "$branch" ]; then
     seg="${DRED} ${R}${WHITE}${branch}${R}"

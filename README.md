@@ -13,7 +13,7 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 **In Claude Code** (it ships as a Claude Code mod):
 
 - A pixel-art start screen: Claude in a street jacket, a big title sized to your window, and a random line that knows what time it is ("It's 03:12. Night City's finest hour. Go to sleep, choom.")
-- A working line with a small scanner animation, a running clock and a token count, plus about 60 Night City spinner words
+- A working line with a small scanner animation, a running clock and a token count, plus 69 Night City spinner words
 - "Chromed it in 8s" after each reply instead of the usual done message
 - Code blocks with a red side bar and a language tag
 - A red/cyan bar showing the folder and whether Claude is working or ready
@@ -35,7 +35,8 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 - A quiet ping when a long command finishes while you're in another app
 - A line when you quit Claude telling you how long you were jacked in
 - An iTerm profile with the colors, and three faint background designs to pick from
-- Or kitty: the same colors and font, split panes, tab cards down the left side with git branch and Claude status, shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
+- Three color palettes: `neon` (default), `soft` for bright rooms and long sessions, `contrast` on pure black
+- Or kitty: the same colors and font, split panes, tab cards down the left side with git branch and Claude status (or one compact line each), shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
 - `cyber rain`: digital-rain screensaver, any key stops it
 
 ![The terminal](docs/screenshots/shell.png)
@@ -89,7 +90,7 @@ The faint line-art background works in kitty too, at half the strength it has in
 
 Names are kept short: a shell tab shows the folder and the program without its options (`HolonGTA · npm run dev` becomes `HolonGTA · npm`), and a title Claude sets is cut to its first few words without filler (`Fix the login bug in auth module` becomes `Fix login bug`). A name you type yourself (Cmd+Shift+I) is shown as you wrote it.
 
-The status line appears when a Claude Code session in the tab reports it (kitty 0.51 and Claude Code 2.1.295 or later): `● working`, `◆ needs you` (a question or permission prompt is waiting), `✓ done` (finished while you were in another tab; it clears once you look), `✘ error`. No Claude, no status line. `cyber set tabbar bottom` puts the bar back along the bottom as one slanted line per tab (`left` returns it). The tab titles come from `kitty/tab_bar.py`, which only reads the tab's folder, `.git/HEAD` and the status kitty already keeps; if you have your own `~/.config/kitty/tab_bar.py` the installer leaves it alone and tabs show plain names.
+The status line appears when a Claude Code session in the tab reports it (kitty 0.51 and Claude Code 2.1.295 or later): `● working` (gently pulses through shades of cyan), `◆ needs you` (a question or permission prompt is waiting), `✘ error`. When Claude finishes while you're in another tab, a bright cyan `✔` appears after the tab's name; it clears once you look. No Claude, no status line. The whole card turns dark red while Claude is working (`cyber off tabcolor` stops that, `cyber off pulse` keeps the word still). `cyber set tabstyle compact` swaps the cards for one short line per tab. `cyber set tabbar bottom` puts the bar back along the bottom as one slanted line per tab (`left` returns it). The tab titles come from `kitty/tab_bar.py`, which only reads the tab's folder, `.git/HEAD` and the status kitty already keeps; if you have your own `~/.config/kitty/tab_bar.py` the installer leaves it alone and tabs show plain names.
 
 `cyber set backdrop` and `cyber set tabbar` reload kitty by themselves when the session tools are on (they need kitty's socket), and `cyber reload` does it on demand. Without them, press Ctrl+Cmd+, in kitty.
 
@@ -124,10 +125,11 @@ Restart kitty after turning the session tools on, because the socket is only mad
 
 ## Settings
 
-Type `cyber`. You get a numbered list of everything; type the numbers you want to flip and press Enter. At the bottom are three presets, type the name to use one:
+Type `cyber`. You get a numbered list of everything; type the numbers you want to flip and press Enter. At the bottom are four presets, type the name to use one:
 
 - **minimal**: keeps the colors, the prompt and the start screen, drops the jokes and sounds
 - **quiet**: no sounds, pings or pop-ups; everything else stays as it is
+- **calm**: fewer moving effects (no start-screen glitch, tab pulse or scanner line)
 - **full**: everything on
 
 ![The cyber settings menu](docs/screenshots/cyber.png)
@@ -139,7 +141,8 @@ cyber off sound            # no blips
 cyber off glitch tips      # "claude." is optional when the name is unique
 cyber set backdrop c       # background design a, b, c, or off
 cyber set alert.after 60   # only ping for commands longer than a minute
-cyber preset minimal       # or quiet, or full
+cyber preset minimal       # or quiet, calm (fewer moving effects), or full
+cyber set palette soft     # terminal colors: neon (default), soft, contrast
 cyber set quiet.hours 23-08  # no sounds or pings at night
 cyber status               # everything and whether it's on
 cyber doctor               # check what's installed and wired up

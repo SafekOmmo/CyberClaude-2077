@@ -25,7 +25,14 @@ export const LINES = {
     "git push --force. Very samurai. Very stupid.",
     "Prod's on fire. Just Night City things.",
     "The bug's a feature now. Corpos signed off.",
-    "Told the linter to flatline. It refused."
+    "Told the linter to flatline. It refused.",
+    "The moon's still up there. So is your TODO list.",
+    "Sandevistan can't speed up npm install, choom.",
+    "Santo Domingo kid, corpo-sized stack trace.",
+    "Another day, another immunoblocker, another merge conflict.",
+    "You're not built different. Your node_modules is.",
+    "Chrome up. Commit down. Don't look at the diff.",
+    "Maine would've shipped it. Then Maine would've regretted it."
   ],
   "slogan": "WAKE UP SAMURAI, WE GOT SHIT TO BUILD",
   "timed": {
@@ -35,7 +42,9 @@ export const LINES = {
       "{time} and still coding. Even the Afterlife closed hours ago.",
       "Past midnight. Bugs breed faster in the dark, choom.",
       "Netrunning at {time}? Your ripperdoc would like a word.",
-      "Late shift. The coffee's synthetic, the deadline isn't."
+      "Late shift. The coffee's synthetic, the deadline isn't.",
+      "It's {time}. David skipped sleep too. Look how that went.",
+      "{time}. The moon's watching. Go to bed."
     ],
     "early": [
       "Up before the corpos. Respect, choom.",
@@ -50,7 +59,8 @@ export const LINES = {
     "friday": [
       "Friday deploy? Bold, merc.",
       "Friday afternoon. Push to prod and pray to the Blackwall.",
-      "Weekend's close. Don't flatline prod on the way out."
+      "Weekend's close. Don't flatline prod on the way out.",
+      "Friday deploy? That's cyberpsycho behavior."
     ],
     "weekend": [
       "Weekend coding? Corpos don't pay overtime, choom.",
@@ -121,7 +131,13 @@ export const LINES = {
     "Sneaking into Voodoo Boys base",
     "Stashing gear with the Aldecaldos",
     "Waiting out a sandstorm",
-    "Thinking it over, choom"
+    "Thinking it over, choom",
+    "Counting immunoblockers",
+    "Waiting on Falco",
+    "Hanging out with Rebecca after the job",
+    "Ghosting the netwatch",
+    "Netting Eddies",
+    "Calibrating Chrome"
   ],
   "done": [
     "Gig done",
@@ -146,7 +162,11 @@ export const LINES = {
     "Delta'd",
     "Chromed it",
     "Paid in full",
-    "Zeroed it"
+    "Zeroed it",
+    "Outran it",
+    "Haven't gone cyberpsycho yet",
+    "Flew out to the moon",
+    "Crew paid"
   ],
   "hints": [
     "What's the gig, choom?",
@@ -214,7 +234,10 @@ export const LINES = {
     "Session over: {time} in the Net. Go touch grass.",
     "Jacked out. {time} of netrunning, zero cyberpsychosis. Probably.",
     "Out after {time}. The bugs will be here tomorrow.",
-    "{time} logged. Eddies earned: unclear."
+    "{time} logged. Eddies earned: unclear.",
+    "{time} in. Your nose isn't bleeding. Yet.",
+    "Out after {time}. Falco's got the engine running.",
+    "{time} of chrome. Take your immunoblockers."
   ],
   "shell_errors": [
     "Flatlined.",
@@ -230,7 +253,11 @@ export const LINES = {
     "Delta that command, choom.",
     "Had to delta.",
     "Even your cyberdeck is embarrassed.",
-    "That's a flatline. Try again, merc."
+    "That's a flatline. Try again, merc.",
+    "Cyberskeleton installation failed.",
+    "Slow-mo wouldn't have saved that one.",
+    "Even Smasher wouldn't have hurt you like that.",
+    "That's your humanity slipping, choom."
   ],
   "not_found": [
     "Not in your cyberdeck, choom.",
@@ -238,6 +265,10 @@ export const LINES = {
     "Even the ripperdoc never heard of that one.",
     "That program flatlined before it was born.",
     "Night City has no record of that.",
-    "Typo detected. Ego intact. Barely."
+    "Typo detected. Ego intact. Barely.",
+    "Not on any shard I've ever slotted.",
+    "Kiwi scanned the whole subnet. Nothing.",
+    "That chrome only exists in your braindance.",
+    "Ripperdoc won't install what doesn't exist."
   ]
 }

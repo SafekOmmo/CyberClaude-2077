@@ -1,7 +1,7 @@
 # CyberClaude prompt: two lines, subtle.
 #   line 1: ┌ path  branch status ................. took 3s  14:32
 #   line 2: └ ❯
-# ❯ is cyan after a command that worked, red after one that failed.
+# ◈ (the same marker as your prompts in Claude Code) is cyan after a command that worked, red after one that failed.
 
 "$schema" = "https://starship.rs/config-schema.json"
 add_newline = true
@@ -12,8 +12,8 @@ format = """
 [└](#880425) $character"""
 
 [character]
-success_symbol = "[❯](bold #55EAD4)"
-error_symbol = "[❯](bold #C5003C)"
+success_symbol = "[◈](bold #55EAD4)"
+error_symbol = "[◈](bold #C5003C)"
 vimcmd_symbol = "[❮](bold #55EAD4)"
 
 [directory]

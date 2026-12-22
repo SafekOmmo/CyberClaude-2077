@@ -12,3 +12,4 @@ iterm/CyberClaude.json
 # made on each machine by kitty/make_kitty.py (absolute path to the image)
 kitty/cyberclaude-backdrop.conf
 kitty/cyberclaude-tabbar.conf
+kitty/cyberclaude-colors.conf

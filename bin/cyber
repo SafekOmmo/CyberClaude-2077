@@ -3,7 +3,8 @@
 
   cyber                     menu: pick a number to switch it on/off, or a preset
   cyber status              everything and whether it's on
-  cyber preset <name>       minimal (colors, no jokes), quiet (no sounds/pings/pop-ups), full
+  cyber preset <name>       minimal (colors, no jokes), quiet (no sounds/pings/pop-ups),
+                            calm (fewer moving effects), full
   cyber on  <name>...       switch on   (e.g. cyber on sound claude.glitch)
   cyber off <name>...       switch off
   cyber set <name> <value>  e.g. cyber set backdrop c, cyber set alert.after 60
@@ -60,6 +61,9 @@ FEATURES = [
     ("sound", "iTerm + kitty", "quiet jack-in / done sounds", "on", ON_OFF),
     ("backdrop", "iTerm + kitty", "background line art (a, b, c or off)", "b", ("a", "b", "c", "off")),
     ("tabbar", "kitty", "tab bar on the left or at the bottom", "left", ("left", "bottom")),
+    ("tabstyle", "kitty", "tab cards, or one compact line per tab", "cards", ("cards", "compact")),
+    ("pulse", "kitty", '"working" pulses on the tab', "on", ON_OFF),
+    ("palette", "iTerm + kitty", "terminal colors: neon, soft or contrast", "neon", ("neon", "soft", "contrast")),
     ("quiet.hours", "Quiet hours", "no sounds or pings between these hours, e.g. 23-08", "off", "hours"),
     ("quiet.focus", "Quiet hours", "also quiet while a Mac Focus mode is on", "on", ON_OFF),
     ("claude.startscreen", "Claude Code", "pixel-art start screen", "on", ON_OFF),
@@ -87,6 +91,8 @@ PRESETS = {
     "minimal": ("colors only: no jokes, no sounds", {k: "off" for k in JOKES}),
     "quiet": ("no sounds, pings or pop-ups; everything else stays",
               {"sound": "off", "alert": "off", "claude.warnings": "off", "claude.quips": "off"}),
+    "calm": ("fewer moving effects: no glitch, pulse or scanner",
+             {"claude.glitch": "off", "claude.workline": "off", "pulse": "off"}),
     "full": ("everything on", {}),
 }
 
@@ -259,6 +265,14 @@ def apply_backdrop(value):
         apply_kitty()
 
 
+def apply_palette():
+    """Remake the iTerm profile (and refresh the installed copy) with the chosen colors."""
+    made = subprocess.run([sys.executable, os.path.join(HOME_DIR, "iterm", "make_theme.py")], capture_output=True)
+    dyn = os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles/CyberClaude.json")
+    if made.returncode == 0 and os.path.exists(dyn):
+        shutil.copyfile(os.path.join(HOME_DIR, "iterm", "CyberClaude.json"), dyn)
+
+
 def apply_kitty():
     """Rewrite kitty's generated settings (background, tab bar) from settings.conf, then reload kitty."""
     kscript = os.path.join(HOME_DIR, "kitty", "make_kitty.py")
@@ -294,12 +308,14 @@ def apply(values, old):
         apply_claude(values)
     if values["backdrop"] != old["backdrop"]:
         apply_backdrop(values["backdrop"])
-    elif values["tabbar"] != old["tabbar"]:
+    elif any(values[k] != old[k] for k in ("tabbar", "tabstyle", "palette")):
         apply_kitty()
+    if values["palette"] != old["palette"]:
+        apply_palette()
     changed = [k for k in values if values[k] != old[k]]
     if not changed:
         return
-    shell = [k for k in changed if not k.startswith("claude.") and k not in ("backdrop", "tabbar")]
+    shell = [k for k in changed if not k.startswith("claude.") and k not in ("backdrop", "tabbar", "tabstyle", "pulse", "palette")]
     claude = [k for k in changed if k.startswith("claude.")]
     if shell:
         print("%s↻ Terminal: open a new tab (or run %sexec zsh%s%s) to see it.%s" % (DIM, CYAN, R, DIM, R))

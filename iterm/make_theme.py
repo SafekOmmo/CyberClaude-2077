@@ -47,6 +47,52 @@ COLORS = {
 }
 
 
+# The other palettes (`cyber set palette soft|contrast`): only what differs from neon (above).
+PALETTES = {
+    "neon": {},
+    # lifted charcoal background and gentler accents, for bright rooms and long sessions
+    "soft": {
+        "Background Color": "#17171F", "Foreground Color": "#D0DADF", "Bold Color": "#E6ECEF",
+        "Cursor Text Color": "#17171F", "Selected Text Color": "#17171F", "Cursor Guide Color": "#24242E",
+        "Ansi 0 Color": "#262630", "Ansi 8 Color": "#676C7D",
+        "Ansi 1 Color": "#D4476C", "Ansi 9 Color": "#EC6F8C",
+        "Ansi 2 Color": "#6CC9A4", "Ansi 10 Color": "#92E0C0",
+        "Ansi 6 Color": "#72D5C6", "Ansi 14 Color": "#A0E6DB",
+    },
+    # pure black, brighter text and accents
+    "contrast": {
+        "Background Color": "#000000", "Foreground Color": "#FFFFFF", "Bold Color": "#FFFFFF",
+        "Cursor Text Color": "#000000", "Selected Text Color": "#000000",
+        "Ansi 8 Color": "#8A90A6",
+        "Ansi 1 Color": "#FF2A5F", "Ansi 9 Color": "#FF6B86",
+        "Ansi 2 Color": "#4DFFB8", "Ansi 10 Color": "#90FFD2",
+        "Ansi 3 Color": "#FFD75F", "Ansi 11 Color": "#FFE58F",
+        "Ansi 4 Color": "#5C9CFF", "Ansi 12 Color": "#90BCFF",
+        "Ansi 5 Color": "#E0567A", "Ansi 13 Color": "#FF85A1",
+        "Ansi 6 Color": "#3DFFE0", "Ansi 14 Color": "#9DFFF0",
+        "Ansi 7 Color": "#EAF0F3", "Ansi 15 Color": "#FFFFFF",
+    },
+}
+
+
+def chosen_palette():
+    conf = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "cyberclaude", "settings.conf")
+    try:
+        with open(conf) as fh:
+            for raw in fh:
+                line = raw.split("#", 1)[0]
+                if "=" in line and line.split("=", 1)[0].strip() == "palette":
+                    v = line.split("=", 1)[1].strip()
+                    return v if v in PALETTES else "neon"
+    except OSError:
+        pass
+    return "neon"
+
+
+NEON = dict(COLORS)  # the .itermcolors file in the repo always holds these
+COLORS.update(PALETTES[chosen_palette()])
+
+
 def comp(hexcolor, alpha=1.0):
     r, g, b = (int(hexcolor[i:i + 2], 16) / 255 for i in (1, 3, 5))
     return {"Red Component": r, "Green Component": g, "Blue Component": b,
@@ -79,7 +125,7 @@ def main():
     scheme = {k: comp(v) for k, v in COLORS.items()}
     write_scanlines(SCANLINES)
     with open(os.path.join(HERE, "CyberClaude.itermcolors"), "wb") as f:
-        plistlib.dump(scheme, f)
+        plistlib.dump({k: comp(v) for k, v in NEON.items()}, f)
 
     profile = {
         "Name": "CyberClaude",

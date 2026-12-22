@@ -97,6 +97,10 @@ else:
             "tab_bar_margin_width 0",
             "# a thin red line between the tab bar and the terminal: the 1pt margin there, painted red",
             "tab_bar_margin_height 0 1"]
+if setting("tabstyle", ("cards", "compact"), "cards") == "compact":
+    tabs = [t for t in tabs if not t.startswith(("tab_title_wrap", "tab_title_max_lines", "# about 22"))]
+    if bar == "left":
+        tabs += ["tab_title_wrap no", "tab_title_max_lines 1"]
 tabs += ["tab_bar_margin_color #C5003C",
          "# the title is drawn by kitty/tab_bar.py (number, name, git branch, Claude status)",
          'tab_title_template "{custom}"']
