@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { type Engine, expect, mock, test } from 'claude-code/testing'
 
-import { addLines } from './settings'
+import { addLines, parents } from './settings'
 
 const PROPS = {
   version: '2.1.353',
@@ -174,9 +174,12 @@ test('working line falls back to redraws where repainting in place is refused', 
 
 // Settings: a switch set to off in ~/.config/cyberclaude/settings.conf gives back
 // Claude Code's own drawing.
-const withSettings = (on: On, conf: string) => {
-  mock.env(on, { HOME: '/home/merc' })
-  on('fs.read', (_$, e) => (String(e.path).endsWith('/cyberclaude/settings.conf') ? { value: conf } : { deny: 'no such file' }))
+// On Windows the engine hands paths over as C:\\home\\merc: compare them the Mac way.
+const posix = (path: unknown): string => String(path).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
+
+const withSettings = (on: On, conf: string, env: Record<string, string> = { HOME: '/home/merc' }) => {
+  mock.env(on, env)
+  on('fs.read', (_$, e) => (posix(e.path).endsWith('/cyberclaude/settings.conf') ? { value: conf } : { deny: 'no such file' }))
 }
 
 test('switches: claude.workline off keeps the engine line, claude.startscreen off keeps the logo', async ($, on) => {
@@ -264,7 +267,7 @@ test('a .cyberquiet folder (or one above) switches the jokes off', async ($, on)
   mock.store(on, { toured: true })
   mock.env(on, { HOME: '/home/merc' })
   on('session.cwd', () => ({ value: '/home/merc/work/app' }))
-  on('fs.read', (_$, e) => (e.path === '/home/merc/work/.cyberquiet' ? { value: '' } : { deny: 'no such file' }))
+  on('fs.read', (_$, e) => (posix(e.path) === '/home/merc/work/.cyberquiet' ? { value: '' } : { deny: 'no such file' }))
   const done = await $.ui.mount({
     plugin: 'cyberclaude',
     surface: 'terminal',
@@ -277,6 +280,23 @@ test('a .cyberquiet folder (or one above) switches the jokes off', async ($, on)
   await clock.advance(1000)
   expect(await ui.find({ type: 'Text', text: /Jacked in\./ })).toBeDefined()
   await ui.unmount()
+})
+
+test('Windows: settings are found through USERPROFILE', async ($, on) => {
+  withSettings(on, 'claude.workline = off\n', { USERPROFILE: 'C:\\Users\\merc' })
+  const spin = await $.ui.mount({
+    plugin: 'cyberclaude',
+    surface: 'terminal',
+    component: 'Spinner',
+    props: { word: 'Sauteing', message: null, suffix: '…', mode: 'thinking' },
+  })
+  expect(await spin.keepsBeneath()).toBe(true)
+  await spin.unmount()
+})
+
+test('folders above: Mac and Windows paths', async () => {
+  expect(parents('/home/merc/work')).toEqual(['/home/merc/work', '/home/merc', '/home', ''])
+  expect(parents('C:\\Users\\merc')).toEqual(['C:/Users/merc', 'C:/Users', 'C:', ''])
 })
 
 test('your own lines (cyber lines add) are added after the built-in ones', async () => {

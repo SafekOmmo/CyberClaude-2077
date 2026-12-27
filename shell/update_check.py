@@ -46,7 +46,14 @@ def origin():
         url = subprocess.run(["git", "-C", ROOT, "remote", "get-url", "origin"],
                              capture_output=True, text=True, timeout=5).stdout.strip()
     except (OSError, subprocess.SubprocessError):
-        return None
+        url = ""
+    if not url:  # no git on PATH (common on Windows): read the address from .git/config
+        try:
+            with open(os.path.join(ROOT, ".git", "config"), encoding="utf-8", errors="replace") as f:
+                found = re.search(r'\[remote "origin"\][^\[]*?^\s*url\s*=\s*(\S+)', f.read(), re.M)
+        except OSError:
+            return None
+        url = found.group(1) if found else ""
     m = re.fullmatch(r"(?:https://github\.com/|git@github\.com:)([\w.-]+)/([\w.-]+?)(?:\.git)?/?", url)
     return m.groups() if m else None
 
@@ -65,8 +72,16 @@ def check():
     try:
         url = "https://raw.githubusercontent.com/%s/%s/HEAD/VERSION" % repo
         req = urllib.request.Request(url, headers={"User-Agent": "cyberclaude-update-check"})
-        with urllib.request.urlopen(req, timeout=5) as r:
-            text = r.read(64).decode("ascii", "replace").strip()
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                raw = r.read(64)
+        except OSError:  # on Windows, Python can miss a certificate that Windows' own curl knows
+            curl = os.path.join(os.environ.get("SystemRoot", ""), "System32", "curl.exe")
+            if os.name != "nt" or not os.path.exists(curl):
+                raise
+            raw = subprocess.run([curl, "-fsS", "--proto", "=https", "--max-time", "5", url], capture_output=True,
+                                 creationflags=subprocess.CREATE_NO_WINDOW).stdout[:64]
+        text = raw.decode("ascii", "replace").strip()
         found = text if VERSION_RE.fullmatch(text) else ""
     except Exception:
         pass  # offline or GitHub unreachable: try again tomorrow

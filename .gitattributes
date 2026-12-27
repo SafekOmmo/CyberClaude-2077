@@ -1,0 +1,7 @@
+# scripts a Mac runs need LF even when the repo is cloned on Windows
+* text=auto
+*.sh text eol=lf
+*.zsh text eol=lf
+*.py text eol=lf
+bin/cyber text eol=lf
+*.cmd text eol=crlf

@@ -3,7 +3,8 @@
 plain JSON inside) plus your own (~/.config/cyberclaude/lines.json, from `cyber lines add`).
 
   import lines; lines.load()["welcome"]
-  python3 lines.py --zsh    # zsh arrays for the shell's own lines (cached by cyber.zsh)
+  python3 lines.py --zsh          # zsh arrays for the shell's own lines (cached by cyber.zsh)
+  python3 lines.py --json <file>  # the same lines as JSON (cached by windows/shell.ps1)
 """
 import json
 import os
@@ -46,6 +47,14 @@ def zsh_quote(s):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--json":
+        data = load()
+        out = {k: ["".join(c for c in s if c.isprintable()) for s in data[k]]
+               for k in ("shell_errors", "not_found", "jackout")}
+        os.makedirs(os.path.dirname(os.path.abspath(sys.argv[2])), exist_ok=True)
+        with open(sys.argv[2], "w", encoding="utf-8") as f:
+            json.dump(out, f)
+        return
     if sys.argv[1:] != ["--zsh"]:
         sys.exit(__doc__)
     lines = load()

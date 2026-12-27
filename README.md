@@ -1,6 +1,6 @@
 # CyberClaude 2077
 
-A Night City skin for your Mac terminal and for Claude Code.
+A Night City skin for your terminal and for Claude Code, on a Mac or on [Windows](#windows).
 
 I spend most of my day in iTerm and kitty talking to Claude, and the stock look got old. So I dressed the whole thing up in Cyberpunk colors: deep reds, cyan, a bit of yellow, a pixel-art Claude in a jacket, and a pile of sarcastic one-liners. Then I kept going, and it turned into this.
 
@@ -43,7 +43,7 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 
 ## Install
 
-You need a Mac with [iTerm2](https://iterm2.com) or [kitty](https://sw.kovidgoyal.net/kitty/) (or both) and zsh (the default shell). Claude Code is optional: without it you just get the terminal half.
+On Windows, go to [Windows](#windows). On a Mac you need [iTerm2](https://iterm2.com) or [kitty](https://sw.kovidgoyal.net/kitty/) (or both) and zsh (the default shell). Claude Code is optional: without it you just get the terminal half.
 
 ```sh
 git clone https://github.com/SafekOmmo/CyberClaude-2077 ~/.cyberclaude
@@ -57,6 +57,45 @@ The first Claude session after installing shows three lines on where the switche
 It changes nothing it doesn't tell you about. Your `~/.zshrc` gets one marked block at the end, `~/.gitconfig` gets one include line, `~/.config/kitty/kitty.conf` (if you use kitty) gets one marked block at the end, and copies of all three are kept in `~/.config/cyberclaude/before/` first.
 
 To get the full look in iTerm, pick the **CyberClaude** profile (Settings → Profiles → CyberClaude → Other Actions → Set as Default). The installer can do that for you; it waits until you quit iTerm, because iTerm overwrites its settings on the way out.
+
+## Windows
+
+Works in PowerShell (5.1, which comes with Windows, and 7), in two terminals:
+
+- **[WezTerm](https://wezterm.org)** is the one to get. It's the closest to the kitty setup below: split panes, tabs with the git branch that turn red while something runs, a keyboard link picker, and new settings show up at once. `winget install wez.wezterm.nightly` (the last stable release is from early 2024; both work).
+- **Windows Terminal**, which Windows 11 already has. You get a CyberClaude profile with the same colors, background and prompt. A long command shows a progress ring on the tab instead of a red tab.
+
+You need [Python](https://www.python.org) 3.11 or newer (`winget install Python.Python.3.13`). Then, in PowerShell:
+
+```powershell
+git clone https://github.com/SafekOmmo/CyberClaude-2077 "$HOME\.cyberclaude"
+powershell -ExecutionPolicy Bypass -File "$HOME\.cyberclaude\install.ps1"
+```
+
+It asks before it downloads anything or changes a default, and needs no admin rights (installing WezTerm may ask). It adds one marked block to your PowerShell profile, a Windows Terminal profile (as a separate file, so your own settings stay as they are unless you make it the default), and a `~\.wezterm.lua` if you have none. If you have your own WezTerm config, it prints the one line to add. `cyber`, its settings and `cyber uninstall` work as described below.
+
+| Keys in WezTerm | What it does |
+|---|---|
+| Ctrl+Shift+D / Ctrl+Shift+Alt+D | split side by side / top and bottom |
+| Alt+arrows, Ctrl+Alt+left / right | move between splits, resize |
+| Ctrl+Shift+Enter | zoom one split, press again to go back |
+| Ctrl+Shift+T, Alt+1 … 9 | new tab in the same folder, jump to a tab |
+| Ctrl+Shift+I | rename the tab |
+| Ctrl+Shift+PageUp / PageDown | move the tab along the bar |
+| Ctrl+Shift+Up / Down | previous / next prompt |
+| Ctrl+Shift+E | letters on every link on screen, type one to open it |
+| Ctrl+Shift+L | the same for errors like `file.py:42`, opened in VS Code |
+| Ctrl+Alt+E / Ctrl+Alt+H | the same for file paths / git hashes, copied |
+| Ctrl+C / Ctrl+V | copy when something is selected (otherwise stop the command), paste |
+| Shift+Enter | a new line in Claude's prompt |
+
+What's different from the Mac:
+
+- `ls` and `cat` are colorful when you type them on their own. In a pipe, a script or with PowerShell options (`ls -Recurse`) they stay the normal PowerShell commands.
+- PowerShell's own red error stays; the CyberClaude line and "did you mean" come under it.
+- Ghost suggestions need PSReadLine 2.1 or newer; the installer offers the update on 5.1. Unknown commands don't turn red while you type.
+- When you're in another app, "job done" is a notification in WezTerm and a flash on the taskbar in Windows Terminal.
+- Not there: the tab bar on the left, tab cards, session tools, the folder badge and `quiet.focus`. For a drop-down terminal, Windows Terminal has its own: Win+`.
 
 ## kitty
 
@@ -192,6 +231,8 @@ Uninstall removes the zshrc block, the git include, the kitty block, the iTerm p
 
 ```
 install.sh, uninstall.sh   setup and removal
+install.ps1, uninstall.ps1 the same for Windows
+windows/                   PowerShell side, the WezTerm setup, and the Windows Terminal profile maker
 bin/cyber                  the settings command
 tools/fetch.py             downloads the tools without Homebrew (cyber fetch)
 shell/                     zsh side: init, welcome line, error lines, did-you-mean, rain, update check
@@ -200,13 +241,13 @@ extras/                    colors for lsd, bat, git and Yazi
 iterm/                     the iTerm profile, background designs and their generator
 kitty/                     the kitty settings (colors, tabs, splits, shortcuts) and the drop-down terminal
 claude/plugin/             the Claude Code mod (TypeScript, with tests)
-claude/statusline.sh       the meters under the Claude prompt
+claude/statusline.sh       the meters under the Claude prompt (statusline.py on Windows)
 claude/theme.json          the Claude Code color theme
 art/                       pixel-art source for the start screen
 sounds/                    the two tiny sound effects
 ```
 
-Everything except the mod is plain zsh, bash or Python with no extra packages. The mod has tests: `cd claude/plugin/cyberclaude && claude plugin test .`
+Everything except the mod is plain zsh, bash, PowerShell, Lua or Python with no extra packages. The mod has tests: `cd claude/plugin/cyberclaude && claude plugin test .`
 
 ## Notes
 

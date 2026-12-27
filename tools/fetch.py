@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download CyberClaude's tools without Homebrew (Intel and Apple Silicon Macs).
+"""Download CyberClaude's tools without Homebrew or winget (Intel and Apple Silicon Macs, Windows).
 
   cyber fetch               the missing ones of: starship lsd bat fzf jq
   cyber fetch bat fzf       just these (also when they're already installed: an upgrade)
@@ -7,9 +7,10 @@
   cyber fetch yazi          optional: the Yazi file browser (type y to open it; never fetched by default)
   cyber fetch kesh          optional: the kesh session/tab picker for kitty (see README, "Sessions and tabs")
 
-Each tool comes from its own project's latest GitHub release, ready-made for this Mac.
+Each tool comes from its own project's latest GitHub release, ready-made for this computer.
 The download is checked against the SHA-256 that GitHub lists for that file, and nothing
-is installed when it doesn't match. Tools go to ~/.local/bin, the font to ~/Library/Fonts.
+is installed when it doesn't match. Tools go to ~/.local/bin, the font to ~/Library/Fonts
+(on Windows: your own fonts folder, no admin rights needed).
 """
 import hashlib
 import io
@@ -18,14 +19,19 @@ import os
 import platform
 import re
 import shutil
+import ssl
+import subprocess
 import sys
 import tarfile
+import urllib.error
 import urllib.request
 import zipfile
 
-BIN = os.path.expanduser("~/.local/bin")
-FONTS = os.path.expanduser("~/Library/Fonts")
-INTEL = platform.machine() == "x86_64"
+BIN = os.path.normpath(os.path.expanduser("~/.local/bin"))
+WINDOWS = os.name == "nt"
+FONTS = (os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts") if WINDOWS
+         else os.path.expanduser("~/Library/Fonts"))
+INTEL = platform.machine().lower() in ("x86_64", "amd64")
 A64 = "x86_64" if INTEL else "aarch64"
 GO = "amd64" if INTEL else "arm64"
 
@@ -39,6 +45,14 @@ TOOLS = {
     "yazi": ("sxyazi/yazi", r"yazi-%s-apple-darwin\.zip" % A64),
     "kesh": ("alienxp03/kesh", r"kesh_[\d.]+_darwin_%s\.tar\.gz" % GO),
 }
+if WINDOWS:  # jq and kesh aren't needed there (the status line is Python, kesh is for kitty)
+    TOOLS = {
+        "starship": ("starship/starship", r"starship-%s-pc-windows-msvc\.zip" % A64),
+        "lsd": ("lsd-rs/lsd", r"lsd-v[\d.]+-%s-pc-windows-msvc\.zip" % A64),
+        "bat": ("sharkdp/bat", r"bat-v[\d.]+-%s-pc-windows-msvc\.zip" % A64),
+        "fzf": ("junegunn/fzf", r"fzf-[\d.]+-windows_%s\.zip" % GO),
+        "yazi": ("sxyazi/yazi", r"yazi-%s-pc-windows-msvc\.zip" % A64),
+    }
 OPTIONAL = {"yazi", "kesh"}  # only fetched when you name them
 FONT = ("ryanoasis/nerd-fonts", r"JetBrainsMono\.zip")
 FONT_FILES = re.compile(r"JetBrainsMonoNerdFontMono-[A-Za-z]+\.ttf")  # the Mono set (what the profile uses)
@@ -50,8 +64,20 @@ if not sys.stdout.isatty():
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "cyberclaude-fetch", "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read()
+    except urllib.error.URLError as err:
+        # Python can miss a certificate that Windows itself knows or fetches when needed. Windows' own curl
+        # checks the certificate too, with Windows' list.
+        curl = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "curl.exe")
+        if not (WINDOWS and isinstance(err.reason, ssl.SSLError) and os.path.exists(curl)):
+            raise
+        r = subprocess.run([curl, "-fsSL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "120",
+                            "-A", "cyberclaude-fetch", url], capture_output=True)
+        if r.returncode:
+            raise RuntimeError("download failed: %s" % r.stderr.decode("utf-8", "replace").strip())
+        return r.stdout
 
 
 def release_file(repo, pattern):
@@ -69,10 +95,12 @@ def release_file(repo, pattern):
             if hashlib.sha256(data).hexdigest() != digest[7:]:
                 raise RuntimeError("%s didn't match its checksum, so it isn't installed" % asset["name"])
             return asset["name"], rel.get("tag_name", ""), data
-    raise RuntimeError("no ready-made file for this Mac in %s's latest release" % repo)
+    raise RuntimeError("no ready-made file for this computer in %s's latest release" % repo)
 
 
 def install_binary(tool, name, data):
+    if WINDOWS:
+        tool += ".exe"
     if name.endswith(".tar.gz"):
         with tarfile.open(fileobj=io.BytesIO(data)) as tar:
             member = next((m for m in tar.getmembers() if m.isfile() and os.path.basename(m.name) == tool), None)
@@ -102,6 +130,14 @@ def fetch_tool(tool):
     print("  %s✓%s %s %s%s → %s%s" % (CYAN, R, tool, DIM, tag, dest.replace(os.path.expanduser("~"), "~"), R))
 
 
+def register_font(path):
+    """Windows only sees a font in your own fonts folder once it's listed in your registry."""
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows NT\CurrentVersion\Fonts") as key:
+        name = os.path.splitext(os.path.basename(path))[0]
+        winreg.SetValueEx(key, "%s (TrueType)" % name, 0, winreg.REG_SZ, path)
+
+
 def fetch_font():
     name, tag, data = release_file(*FONT)
     os.makedirs(FONTS, exist_ok=True)
@@ -112,19 +148,21 @@ def fetch_font():
             if FONT_FILES.fullmatch(base):  # plain file names only: nothing lands outside ~/Library/Fonts
                 with open(os.path.join(FONTS, base), "wb") as fh:
                     fh.write(z.read(info))
+                if WINDOWS:
+                    register_font(os.path.join(FONTS, base))
                 count += 1
     if not count:
         raise RuntimeError("no JetBrains Mono Nerd Font files in %s" % name)
-    print("  %s✓%s JetBrains Mono Nerd Font %s%s, %d files → ~/Library/Fonts%s" % (CYAN, R, DIM, tag, count, R))
-    print("    %srestart iTerm to use it%s" % (DIM, R))
+    print("  %s✓%s JetBrains Mono Nerd Font %s%s, %d files → %s%s" % (CYAN, R, DIM, tag, count, FONTS.replace(os.path.expanduser("~"), "~"), R))
+    print("    %srestart your terminal to use it%s" % (DIM, R))
 
 
 def main(args):
     if args and args[0] in ("-h", "--help", "help"):
         print(__doc__.strip())
         return 0
-    if platform.system() != "Darwin":
-        print("%sThese downloads are the macOS builds; on other systems use your package manager.%s" % (RED, R))
+    if platform.system() not in ("Darwin", "Windows"):
+        print("%sThese downloads are the macOS and Windows builds; on other systems use your package manager.%s" % (RED, R))
         return 1
     wanted = args or [t for t in TOOLS if t not in OPTIONAL and not shutil.which(t)]
     if wanted == ["all"]:
@@ -136,7 +174,8 @@ def main(args):
     if not wanted:
         print("%sAll tools are already here. (cyber fetch <name> to upgrade one, cyber fetch font for the font)%s" % (GREY, R))
         return 0
-    print("%s▚ Downloading%s %s%s (%s Mac)%s" % (CYAN, R, GREY, " ".join(wanted), "Intel" if INTEL else "Apple Silicon", R))
+    print("%s▚ Downloading%s %s%s (%s)%s" % (CYAN, R, GREY, " ".join(wanted),
+          "Windows" if WINDOWS else "Intel Mac" if INTEL else "Apple Silicon Mac", R))
     failed = 0
     for w in wanted:
         try:
@@ -144,7 +183,7 @@ def main(args):
         except Exception as err:  # one tool failing shouldn't stop the others
             failed += 1
             print("  %s✘%s %s: %s" % (RED, R, w, err))
-    if any(w in TOOLS for w in wanted) and BIN not in os.environ.get("PATH", "").split(":"):
+    if any(w in TOOLS for w in wanted) and BIN not in [os.path.normpath(p) for p in os.environ.get("PATH", "").split(os.pathsep) if p]:
         print("  %s~/.local/bin isn't on your PATH in this window; new tabs have it (CyberClaude adds it).%s" % (DIM, R))
     return 1 if failed else 0
 

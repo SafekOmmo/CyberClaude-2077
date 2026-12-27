@@ -43,13 +43,14 @@ export const addLines = (target: Record<string, unknown>, mine: unknown): void =
   }
 }
 
-/** The folder and every folder above it, ending with the root. */
+/** The folder and every folder above it, ending with the root. Windows paths (C:\\a\\b) come back with /. */
 export const parents = (dir: string): string[] => {
   const out: string[] = []
-  let d = dir.replace(/\/+$/, '')
+  const windows = /^([A-Za-z]:)?\\|^[A-Za-z]:/.test(dir) // on a Mac a \ can be part of a folder's name
+  let d = (windows ? dir.replace(/\\/g, '/') : dir).replace(/\/+$/, '')
   while (d) {
     out.push(d)
-    d = d.slice(0, d.lastIndexOf('/'))
+    d = d.slice(0, Math.max(0, d.lastIndexOf('/')))
   }
   return [...out, '']
 }
@@ -76,7 +77,9 @@ let loaded: Promise<Settings> | undefined
 
 async function read($: EngineInterface): Promise<Settings> {
   const xdg = await $.env.get('XDG_CONFIG_HOME').catch(() => undefined)
-  const home = await $.env.get('HOME').catch(() => undefined)
+  // the `cyber` command uses the Windows home folder, so USERPROFILE goes first (Macs don't have it)
+  const home =
+    (await $.env.get('USERPROFILE').catch(() => undefined)) || (await $.env.get('HOME').catch(() => undefined))
   const dir = xdg || (home ? `${home}/.config` : '')
   const s: Record<string, string> = {}
   if (dir) {

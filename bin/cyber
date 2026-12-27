@@ -31,12 +31,20 @@ import stat
 import subprocess
 import sys
 
+WINDOWS = os.name == "nt"
+if WINDOWS:  # Python on Windows still defaults to an old encoding; the scripts started from here get UTF-8 too
+    os.environ["PYTHONUTF8"] = "1"
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+
 HOME_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "cyberclaude")
 CONF = os.path.join(CONFIG_DIR, "settings.conf")
 MY_LINES = os.path.join(CONFIG_DIR, "lines.json")
 CLAUDE_SETTINGS = os.path.expanduser("~/.claude/settings.json")
 STATUSLINE_CMD = "bash %s" % os.path.join(HOME_DIR, "claude", "statusline.sh")
+if WINDOWS:  # works from PowerShell, cmd and Git Bash alike
+    STATUSLINE_CMD = '%s -X utf8 "%s/claude/statusline.py"' % ("py -3" if shutil.which("py") else "python", HOME_DIR.replace("\\", "/"))
 THEME = "custom:cyberclaude"
 
 ON_OFF = ("on", "off")
@@ -81,6 +89,14 @@ FEATURES = [
     ("claude.statusline", "Claude Code", "meters under the prompt (context, limits, cost)", "on", ON_OFF),
     ("claude.theme", "Claude Code", "the CyberClaude color theme", "on", ON_OFF),
 ]
+if WINDOWS:  # the switches that do something there, under the names of the terminals there
+    _groups = {"iTerm + kitty": "Windows Terminal + WezTerm", "kitty": "WezTerm"}
+    _changed = {"typing": "colors + ghost suggestions while you type",
+                "titles": "tab titles",
+                "tabcolor": "red tab (WezTerm) or progress ring during long commands",
+                "tabbar": "tab bar at the top (left) or at the bottom"}
+    FEATURES = [(n, _groups.get(g, g), _changed.get(n, what), d, a) for n, g, what, d, a in FEATURES
+                if n not in ("quiet.focus", "tabstyle", "pulse")]
 BY_NAME = {f[0]: f for f in FEATURES}
 
 # Presets switch a group of things at once. Settings that take a value (backdrop, alert.after,
@@ -103,7 +119,7 @@ def preset_values(name, values):
         for f in FEATURES:
             if f[4] == ON_OFF:
                 out[f[0]] = "on"
-    out.update(PRESETS[name][1])
+    out.update({k: v for k, v in PRESETS[name][1].items() if k in BY_NAME})
     return out
 
 
@@ -140,7 +156,7 @@ if not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
 def load():
     values = {f[0]: f[3] for f in FEATURES}
     try:
-        with open(CONF) as fh:
+        with open(CONF, encoding="utf-8") as fh:
             for raw in fh:
                 line = raw.split("#", 1)[0]
                 if "=" in line:
@@ -163,7 +179,7 @@ def save(values):
             group = grp
         out.append("%-20s = %-4s # %s" % (name, values[name], what))
     tmp = CONF + ".tmp"
-    with open(tmp, "w") as fh:
+    with open(tmp, "w", encoding="utf-8") as fh:
         fh.write("\n".join(out) + "\n")
     os.replace(tmp, CONF)
 
@@ -206,7 +222,7 @@ def resolve(name):
 
 def read_claude_settings():
     try:
-        with open(CLAUDE_SETTINGS) as fh:
+        with open(CLAUDE_SETTINGS, encoding="utf-8-sig") as fh:
             return json.load(fh)
     except FileNotFoundError:
         return {}
@@ -215,8 +231,8 @@ def read_claude_settings():
 def write_claude_settings(data):
     os.makedirs(os.path.dirname(CLAUDE_SETTINGS), exist_ok=True)
     tmp = CLAUDE_SETTINGS + ".cyber.tmp"
-    with open(tmp, "w") as fh:
-        json.dump(data, fh, indent=2)
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False)
         fh.write("\n")
     os.replace(tmp, CLAUDE_SETTINGS)
 
@@ -224,7 +240,7 @@ def write_claude_settings(data):
 def saved_before():
     """What ~/.claude/settings.json had before CyberClaude (install.sh saves it)."""
     try:
-        with open(os.path.join(CONFIG_DIR, "before", "claude-settings.json")) as fh:
+        with open(os.path.join(CONFIG_DIR, "before", "claude-settings.json"), encoding="utf-8-sig") as fh:
             return json.load(fh)
     except (FileNotFoundError, ValueError):
         return {}
@@ -257,7 +273,21 @@ def apply_claude(values):
         write_claude_settings(data)
 
 
+def apply_windows():
+    """Remake the Windows Terminal profile and the WezTerm colors. WezTerm reloads by itself."""
+    script = os.path.join(HOME_DIR, "windows", "make_windows.py")
+    if subprocess.run([sys.executable, script], stdout=subprocess.DEVNULL).returncode == 0:
+        print("%s↻ WezTerm: changes at once. Windows Terminal: close all its windows and open it again.%s" % (DIM, R))
+
+
 def apply_backdrop(value):
+    if WINDOWS:
+        if value == "preview":
+            for o in ("a", "b", "c"):
+                os.startfile(os.path.join(HOME_DIR, "iterm", "preview-%s.png" % o))
+        else:
+            print("Change it with: cyber set backdrop a|b|c|off   (now %s)" % load()["backdrop"])
+        return
     script = os.path.join(HOME_DIR, "iterm", "backdrop.py")
     if os.path.exists(script):
         subprocess.run([sys.executable, script, value])
@@ -306,11 +336,14 @@ def reload_kitty(quiet=False):
 def apply(values, old):
     if any(values[k] != old[k] for k in ("claude.statusline", "claude.theme")):
         apply_claude(values)
-    if values["backdrop"] != old["backdrop"]:
+    if WINDOWS:
+        if any(values[k] != old[k] for k in ("backdrop", "tabbar", "palette", "tabcolor")):
+            apply_windows()
+    elif values["backdrop"] != old["backdrop"]:
         apply_backdrop(values["backdrop"])
     elif any(values[k] != old[k] for k in ("tabbar", "tabstyle", "palette")):
         apply_kitty()
-    if values["palette"] != old["palette"]:
+    if values["palette"] != old["palette"] and not WINDOWS:
         apply_palette()
     changed = [k for k in values if values[k] != old[k]]
     if not changed:
@@ -318,7 +351,7 @@ def apply(values, old):
     shell = [k for k in changed if not k.startswith("claude.") and k not in ("backdrop", "tabbar", "tabstyle", "pulse", "palette")]
     claude = [k for k in changed if k.startswith("claude.")]
     if shell:
-        print("%s↻ Terminal: open a new tab (or run %sexec zsh%s%s) to see it.%s" % (DIM, CYAN, R, DIM, R))
+        print("%s↻ Terminal: open a new tab (or run %s%s%s%s) to see it.%s" % (DIM, CYAN, "powershell" if WINDOWS else "exec zsh", R, DIM, R))
     if claude:
         print("%s↻ Claude Code: start a new Claude session to see it.%s" % (DIM, R))
 
@@ -407,6 +440,8 @@ def doctor():
         sign = "%s✓%s" % (CYAN, R) if ok else "%s✘%s" % (RED, R)
         print("  %s %s%s%s" % (sign, what, ("  %s→ %s%s" % (DIM, fix, R)) if (fix and not ok) else "", ""))
     print("%s▚ CYBERCLAUDE DOCTOR%s %s%s%s" % (YEL, R, DIM, version(), R))
+    if WINDOWS:
+        return doctor_windows(row)
     zshrc = os.path.expanduser("~/.zshrc")
     wired = os.path.exists(zshrc) and "cyberclaude" in open(zshrc, errors="ignore").read()
     row(wired, "shell wired up in ~/.zshrc", "run ./install.sh")
@@ -428,9 +463,39 @@ def doctor():
         if has:
             on = os.path.exists(os.path.expanduser("~/.config/cyberclaude/kitty-sessions"))
             row(on, "kitty session tools (socket remote control, opt-in)", "optional: ./install.sh --kitty-sessions")
+    doctor_claude(row)
+
+
+def doctor_windows(row):
+    def has(path, text):
+        try:
+            with open(path, encoding="utf-8-sig", errors="replace") as fh:
+                return text in fh.read()
+        except OSError:
+            return False
+    local = os.environ.get("LOCALAPPDATA", "")
+    row(bool(os.environ.get("CYBER_HOME")), "PowerShell wired up (in this window)", "run install.ps1, then open a new tab")
+    row(os.path.exists(CONF), "settings file", "run cyber reset")
+    for cmd, what, switch in (("starship", "prompt (starship)", "prompt"), ("lsd", "colorful ls (lsd)", "ls"),
+                              ("bat", "colored cat (bat)", "cat"), ("fzf", "fuzzy search (fzf)", "fzf")):
+        row(which(cmd), what, "cyber fetch, or switch it off: cyber off " + switch)
+    fonts = [os.path.join(local, "Microsoft", "Windows", "Fonts"), os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts")]
+    row(any("nerd" in f.lower() for d in fonts if os.path.isdir(d) for f in os.listdir(d)),
+        "a Nerd Font (for the prompt's icons; WezTerm has its own)", "cyber fetch font")
+    if which("wt"):
+        row(os.path.exists(os.path.join(local, "Microsoft", "Windows Terminal", "Fragments", "CyberClaude", "cyberclaude.json")),
+            "Windows Terminal profile \"CyberClaude\"", "run install.ps1")
+    wez = which("wezterm") or os.path.exists(os.path.join(os.environ.get("ProgramFiles", ""), "WezTerm", "wezterm.exe"))
+    row(wez, "WezTerm (optional, the better terminal)", "winget install wez.wezterm.nightly")
+    row(any(has(os.path.expanduser(p), "windows/wezterm.lua") or has(os.path.expanduser(p), "windows\\wezterm.lua")
+            for p in ("~/.wezterm.lua", "~/.config/wezterm/wezterm.lua")), "WezTerm set up", "run install.ps1")
+    doctor_claude(row)
+
+
+def doctor_claude(row):
     row(which("claude"), "Claude Code", "https://claude.com/claude-code")
     if which("claude"):
-        out = subprocess.run(["claude", "plugin", "list"], capture_output=True, text=True).stdout
+        out = subprocess.run(["claude", "plugin", "list"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
         row("cyberclaude" in out, "Claude mod installed", "run ./install.sh")
         data = read_claude_settings()
         row((data.get("statusLine") or {}).get("command") == STATUSLINE_CMD, "Claude status line", "cyber on claude.statusline")
@@ -514,7 +579,7 @@ def lines_cmd(rest):
     elif sub == "edit":
         if not os.path.exists(MY_LINES):
             save_mine({KIND["welcome"]: []} if not mine else mine)
-        editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "nano"
+        editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or ("notepad" if WINDOWS else "nano")
         subprocess.run([editor, MY_LINES])
     else:
         built = builtin_lines()
@@ -539,10 +604,24 @@ def version():
 def update():
     if os.path.isdir(os.path.join(HOME_DIR, ".git")):
         print("%sPulling the latest version...%s" % (GREY, R))
-        r = subprocess.run(["git", "-C", HOME_DIR, "pull", "--ff-only"])
+        git = "git"
+        if WINDOWS:
+            sys.path.insert(0, os.path.join(HOME_DIR, "claude"))
+            import statusline  # it also knows the git inside GitHub Desktop
+            git = statusline.find_git()
+            if not git:
+                sys.exit("%sgit isn't installed.%s Get it with: winget install Git.Git" % (RED, R))
+        r = subprocess.run([git, "-C", HOME_DIR, "pull", "--ff-only"])
         if r.returncode:
             sys.exit("%sCouldn't pull (local changes?). Nothing else changed.%s" % (RED, R))
+    if WINDOWS:
+        sys.exit(run_ps1("install.ps1", "-Update"))
     subprocess.run(["bash", os.path.join(HOME_DIR, "install.sh"), "--update"])
+
+
+def run_ps1(name, *args):
+    return subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                           os.path.join(HOME_DIR, name)] + list(args)).returncode
 
 
 def main(argv):
@@ -590,10 +669,14 @@ def main(argv):
     elif cmd == "apply":  # used by install.sh: put the settings that live elsewhere in place
         values = load()
         apply_claude(values)
+        if WINDOWS:
+            return
         if os.path.exists(os.path.expanduser("~/Library/Application Support/iTerm2/DynamicProfiles")):
             apply_backdrop(values["backdrop"])
         elif os.path.isdir("/Applications/kitty.app"):
             apply_backdrop(values["backdrop"])
+    elif cmd == "unapply":  # used by uninstall.ps1: your own status line and theme back
+        apply_claude(dict(load(), **{"claude.statusline": "off", "claude.theme": "off"}))
     elif cmd == "lines":
         lines_cmd(rest)
     elif cmd == "preset":
@@ -607,15 +690,21 @@ def main(argv):
         print("CyberClaude %s" % version())
     elif cmd == "backdrop":
         apply_backdrop(rest[0] if rest else "status")
+    elif cmd == "reload" and WINDOWS:
+        apply_windows()
     elif cmd == "reload":
         if not reload_kitty():
             sys.exit(1)
+    elif cmd == "rain" and WINDOWS:  # execvp there returns to the shell at once, so wait for it instead
+        sys.exit(subprocess.run([sys.executable, os.path.join(HOME_DIR, "shell", "rain.py")]).returncode)
     elif cmd == "rain":
         os.execvp(sys.executable, [sys.executable, os.path.join(HOME_DIR, "shell", "rain.py")])
     elif cmd == "doctor":
         doctor()
     elif cmd == "update":
         update()
+    elif cmd == "uninstall" and WINDOWS:
+        sys.exit(run_ps1("uninstall.ps1"))
     elif cmd == "uninstall":
         os.execvp("bash", ["bash", os.path.join(HOME_DIR, "uninstall.sh")])
     else:

@@ -389,7 +389,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     if (e.props.isManaged || !isOn(await settings($), 'statusbar')) return next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const folder = cwd.split('/').filter(Boolean).pop() ?? '~'
+    const folder = cwd.split(/^[A-Za-z]:|^\\\\/.test(cwd) ? /[\\/]/ : '/').filter(Boolean).pop() ?? '~'
     const busy = e.props.isWorking
     const state = busy
       ? { bg: C.deep, fg: C.text, label: tools > 0 ? ` working · ${tools} ${tools === 1 ? 'tool' : 'tools'} ` : ' working ' }

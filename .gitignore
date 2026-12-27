@@ -13,3 +13,6 @@ iterm/CyberClaude.json
 kitty/cyberclaude-backdrop.conf
 kitty/cyberclaude-tabbar.conf
 kitty/cyberclaude-colors.conf
+
+# made on each machine by windows/make_windows.py
+windows/generated/
