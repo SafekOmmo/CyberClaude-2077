@@ -61,6 +61,7 @@ FEATURES = [
     ("errors", "Terminal", "sarcastic line when a command fails", "on", ON_OFF),
     ("notfound", "Terminal", '"command not found" with did-you-mean', "on", ON_OFF),
     ("jackout", "Terminal", "a line when you quit Claude", "on", ON_OFF),
+    ("rain.idle", "Terminal", "minutes at an empty prompt before the rain starts, or off", "off", "minutes"),
     ("update.check", "Terminal", "once a day, say when a new version is out", "on", ON_OFF),
     ("titles", "iTerm + kitty", "tab titles (+ folder badge in iTerm)", "on", ON_OFF),
     ("tabcolor", "iTerm + kitty", "tab turns red during long commands", "on", ON_OFF),
@@ -97,6 +98,8 @@ if WINDOWS:  # the switches that do something there, under the names of the term
                 "tabbar": "tab bar at the top (left) or at the bottom"}
     FEATURES = [(n, _groups.get(g, g), _changed.get(n, what), d, a) for n, g, what, d, a in FEATURES
                 if n not in ("quiet.focus", "tabstyle", "pulse")]
+else:
+    FEATURES = [f for f in FEATURES if f[0] != "rain.idle"]  # PowerShell only so far
 BY_NAME = {f[0]: f for f in FEATURES}
 
 # Presets switch a group of things at once. Settings that take a value (backdrop, alert.after,
@@ -194,6 +197,9 @@ def check(name, value):
     if allowed == "hours":
         if not hours_ok(value):
             sys.exit("%s%s takes hours like 23-08 (from 23:00 to 08:00), or off.%s" % (RED, name, R))
+    elif allowed == "minutes":
+        if value != "off" and not (value.isdigit() and 1 <= int(value) <= 999):
+            sys.exit("%s%s takes a number of minutes (1-999), or off.%s" % (RED, name, R))
     elif allowed == "number":
         if not value.isdigit():
             sys.exit("%s%s takes a number of seconds.%s" % (RED, name, R))
@@ -415,7 +421,8 @@ def menu():
             if allowed == ON_OFF:
                 values[name] = "off" if values[name] == "on" else "on"
             else:
-                choices = {"number": "a number of seconds", "hours": "e.g. 23-08, or off"}.get(allowed) \
+                choices = {"number": "a number of seconds", "hours": "e.g. 23-08, or off",
+                           "minutes": "minutes, e.g. 5, or off"}.get(allowed) \
                     if isinstance(allowed, str) else "/".join(allowed)
                 try:
                     v = input("%s%s (%s, now %s):%s " % (GREY, name, choices, values[name], R)).strip()

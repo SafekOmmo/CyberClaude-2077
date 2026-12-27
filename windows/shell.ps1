@@ -196,6 +196,7 @@ function global:Invoke-CyberPrecmd([bool]$Ok, $Code) {
             Invoke-CyberSound 'done'
         }
     }
+    if ($Cyber.Idle) { $Cyber.Idle.Restart() }
     if (Test-CyberOn 'titles') { $Host.UI.RawUI.WindowTitle = Get-CyberClean (Get-CyberHere) }
     # tell the terminal which folder this is (new tabs and splits open there) and where the prompt starts
     if ($PWD.Provider.Name -eq 'FileSystem') {
@@ -328,6 +329,44 @@ if ($cyRL -and (Test-CyberOn 'fzf') -and (Get-Command fzf -CommandType Applicati
         Update-CyberPrompt
         if ($pick) { [Microsoft.PowerShell.PSConsoleReadLine]::Insert($(if ("$pick" -match '[\s''&;()]') { "'" + "$pick".Replace("'", "''") + "'" } else { "$pick" })) }
     }
+}
+
+# ---- rain.idle: the rain starts by itself after some minutes at an empty prompt -----------------------------
+# The idle check can't run the rain itself: PSReadLine is waiting for a key at that moment and would take the
+# one that should stop the rain. So it presses F24 (a key no keyboard has), and F24 is what runs the rain.
+if ($cyRL -and (Get-CyberSetting 'rain.idle' 'off') -match '^\d+(\.\d+)?$' -and [double]$Matches[0] -gt 0) {
+    $Cyber.IdleAfter = [double]$Matches[0] * 60
+    $Cyber.Idle = [Diagnostics.Stopwatch]::StartNew()
+    function global:Send-CyberRainKey {
+        if (-not ('CyberClaude.Key' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+namespace CyberClaude { public static class Key {
+    [StructLayout(LayoutKind.Explicit)] struct Rec {
+        [FieldOffset(0)] public ushort Type; [FieldOffset(4)] public int Down; [FieldOffset(8)] public ushort Repeat;
+        [FieldOffset(10)] public ushort Vk; [FieldOffset(12)] public ushort Scan; [FieldOffset(14)] public ushort Ch; [FieldOffset(16)] public uint Ctrl; }
+    [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n);
+    [DllImport("kernel32.dll", EntryPoint = "WriteConsoleInputW")] static extern bool Write(IntPtr h, Rec[] r, uint n, out uint done);
+    public static void F24() { uint n; Rec d = new Rec { Type = 1, Down = 1, Repeat = 1, Vk = 0x87 }; Rec u = d; u.Down = 0;
+        Write(GetStdHandle(-10), new[] { d, u }, 2, out n); }
+} }
+'@
+        }
+        [CyberClaude.Key]::F24()
+    }
+    function global:Invoke-CyberIdle {
+        if ($Cyber.Idle.Elapsed.TotalSeconds -lt $Cyber.IdleAfter) { return }
+        $line = ''; $cursor = 0
+        [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+        $Cyber.Idle.Restart()   # half-typed command, or you're in another app: look again later
+        if (-not $line -and (Test-CyberInFront)) { Send-CyberRainKey }
+    }
+    Set-PSReadLineKeyHandler -Chord F24 -BriefDescription 'CyberClaude idle rain' -ScriptBlock {
+        $exe, $first = if ($env:CYBER_PYTHON -and (Test-Path $env:CYBER_PYTHON)) { $env:CYBER_PYTHON, '' } else { 'py', '-3 ' }
+        Start-Process $exe -ArgumentList "$first-X utf8 `"$($Cyber.Root)\shell\rain.py`"" -NoNewWindow -Wait
+        $Cyber.Idle.Restart()
+    }
+    $null = Register-EngineEvent -SourceIdentifier PowerShell.OnIdle -SupportEvent -Action { try { Invoke-CyberIdle } catch { } }
 }
 
 # ---- prompt ------------------------------------------------------------------------------------------------

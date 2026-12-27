@@ -43,6 +43,15 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 
 ## Install
 
+**Only the Claude Code mod**, without the terminal theme, the status line under the prompt or the `cyber` command? In Claude Code:
+
+```
+/plugin marketplace add SafekOmmo/CyberClaude-2077
+/plugin install cyberclaude@cyberclaude
+```
+
+For everything, use the installer below instead (not both: it adds the mod itself).
+
 On Windows, go to [Windows](#windows). On a Mac you need [iTerm2](https://iterm2.com) or [kitty](https://sw.kovidgoyal.net/kitty/) (or both) and zsh (the default shell). Claude Code is optional: without it you just get the terminal half.
 
 ```sh
@@ -93,6 +102,7 @@ It asks before it downloads anything or changes a default, and needs no admin ri
 
 What's different from the Mac:
 
+- Only here so far: `cyber set rain.idle 5` starts the digital rain by itself after 5 minutes at an empty prompt. Any key stops it, `cyber set rain.idle off` turns it off (the default). It waits while you're in another app, and doesn't run in Claude's own tabs.
 - `ls` and `cat` are colorful when you type them on their own. In a pipe, a script or with PowerShell options (`ls -Recurse`) they stay the normal PowerShell commands.
 - PowerShell's own red error stays; the CyberClaude line and "did you mean" come under it.
 - Ghost suggestions need PSReadLine 2.1 or newer; the installer offers the update on 5.1. Unknown commands don't turn red while you type.
