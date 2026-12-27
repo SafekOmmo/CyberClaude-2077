@@ -62,6 +62,8 @@ To get the full look in iTerm, pick the **CyberClaude** profile (Settings → Pr
 
 Works in PowerShell (5.1, which comes with Windows, and 7), in two terminals:
 
+![CyberClaude in WezTerm on Windows](docs/screenshots/windows.png)
+
 - **[WezTerm](https://wezterm.org)** is the one to get. It's the closest to the kitty setup below: split panes, tabs with the git branch that turn red while something runs, a keyboard link picker, and new settings show up at once. `winget install wez.wezterm` (the nightly build works too, but winget often refuses it because its checksum is out of date).
 - **Windows Terminal**, which Windows 11 already has. You get a CyberClaude profile with the same colors, background and prompt. A long command shows a progress ring on the tab instead of a red tab.
 
@@ -251,7 +253,7 @@ Everything except the mod is plain zsh, bash, PowerShell, Lua or Python with no 
 
 ## Notes
 
-- Built and used on an Intel Mac with macOS 15, iTerm2 and kitty 0.51. Apple Silicon should be fine. Linux and other terminals aren't tested; the Claude mod and most shell bits might work, the iTerm and kitty parts won't. In kitty there is no folder badge and no background line art (those are iTerm features).
+- Built and used on an Intel Mac with macOS 15, iTerm2 and kitty 0.51. Apple Silicon should be fine. The Windows version is new in 1.6.0, tested on Windows 11. Linux and other terminals aren't tested; the Claude mod and most shell bits might work, the iTerm and kitty parts won't. In kitty there is no folder badge and no background line art (those are iTerm features).
 - The Claude part needs a recent Claude Code with mod support. If `claude plugin` doesn't exist on yours, run `claude update`.
 - The pixel art and all the lines are original. No game assets, logos or fonts are used.
 
