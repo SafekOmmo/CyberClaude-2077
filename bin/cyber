@@ -486,7 +486,7 @@ def doctor_windows(row):
         row(os.path.exists(os.path.join(local, "Microsoft", "Windows Terminal", "Fragments", "CyberClaude", "cyberclaude.json")),
             "Windows Terminal profile \"CyberClaude\"", "run install.ps1")
     wez = which("wezterm") or os.path.exists(os.path.join(os.environ.get("ProgramFiles", ""), "WezTerm", "wezterm.exe"))
-    row(wez, "WezTerm (optional, the better terminal)", "winget install wez.wezterm.nightly")
+    row(wez, "WezTerm (optional, the better terminal)", "winget install wez.wezterm")
     row(any(has(os.path.expanduser(p), "windows/wezterm.lua") or has(os.path.expanduser(p), "windows\\wezterm.lua")
             for p in ("~/.wezterm.lua", "~/.config/wezterm/wezterm.lua")), "WezTerm set up", "run install.ps1")
     doctor_claude(row)

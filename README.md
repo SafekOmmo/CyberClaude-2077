@@ -62,7 +62,7 @@ To get the full look in iTerm, pick the **CyberClaude** profile (Settings → Pr
 
 Works in PowerShell (5.1, which comes with Windows, and 7), in two terminals:
 
-- **[WezTerm](https://wezterm.org)** is the one to get. It's the closest to the kitty setup below: split panes, tabs with the git branch that turn red while something runs, a keyboard link picker, and new settings show up at once. `winget install wez.wezterm.nightly` (the last stable release is from early 2024; both work).
+- **[WezTerm](https://wezterm.org)** is the one to get. It's the closest to the kitty setup below: split panes, tabs with the git branch that turn red while something runs, a keyboard link picker, and new settings show up at once. `winget install wez.wezterm` (the nightly build works too, but winget often refuses it because its checksum is out of date).
 - **Windows Terminal**, which Windows 11 already has. You get a CyberClaude profile with the same colors, background and prompt. A long command shows a progress ring on the tab instead of a red tab.
 
 You need [Python](https://www.python.org) 3.11 or newer (`winget install Python.Python.3.13`). Then, in PowerShell:

@@ -141,7 +141,7 @@ if (Test-Path $wt) {
 }
 $wezExe = (Have wezterm) -or (Test-Path "$env:ProgramFiles\WezTerm\wezterm.exe")
 if (-not $wezExe -and (Have winget) -and (Ask 'Install WezTerm (the better terminal: split panes, live tabs, link picker; Windows may ask for permission)?')) {
-    winget install --id wez.wezterm.nightly -e --source winget
+    winget install --id wez.wezterm -e --source winget
     $wezExe = Test-Path "$env:ProgramFiles\WezTerm\wezterm.exe"
 }
 $mine = "$env:USERPROFILE\.wezterm.lua"; $other = "$env:USERPROFILE\.config\wezterm\wezterm.lua"
@@ -154,7 +154,7 @@ if ((Test-Path $other) -or ((Test-Path $mine) -and -not [IO.File]::ReadAllText($
         "local config = require('wezterm').config_builder()"
         "dofile([[$Root\windows\wezterm.lua]]).apply(config, [[$Root]])"
         'return config') -join "`n") + "`n", $Utf8)
-    if ($wezExe) { Ok 'WezTerm set up' } else { Skip 'WezTerm is set up for when you install it: winget install wez.wezterm.nightly' }
+    if ($wezExe) { Ok 'WezTerm set up' } else { Skip 'WezTerm is set up for when you install it: winget install wez.wezterm' }
 }
 
 # ---- 6. Claude Code ------------------------------------------------------------------------------------------
