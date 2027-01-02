@@ -89,7 +89,7 @@ test('tool rows: framed on the terminal, left to the theme on the desktop', asyn
   }
 })
 
-test('the desktop spinner draws an animation and keeps the app line under it', async ($, on) => {
+test('the desktop spinner draws an animation and draws the words, without nesting the app line', async ($, on) => {
   mock.env(on, { HOME: '/home/merc' })
   on('fs.read', () => ({ deny: 'no such file' }))
   const ui = await $.ui.mount({
@@ -99,6 +99,6 @@ test('the desktop spinner draws an animation and keeps the app line under it', a
     props: { word: 'Working', message: null, suffix: '…', mode: 'thinking' },
   })
   expect(await ui.find({ type: 'Svg' })).toBeDefined()
-  expect(await ui.keepsBeneath()).toBe(true)
+  expect(await ui.keepsBeneath()).toBe(false)
   await ui.unmount()
 })

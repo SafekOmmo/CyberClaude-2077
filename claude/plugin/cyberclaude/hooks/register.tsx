@@ -229,18 +229,20 @@ export const register: Register = on => {
     const s = await settings($)
     const word = isOn(s, 'spinner') ? (LINES.spinner[hash(e.props.word) % LINES.spinner.length] ?? e.props.word) : e.props.word
     if (e.surface !== 'terminal' || !isOn(s, 'workline')) {
-      const line = await next(e.props.message !== null ? e : { ...e, props: { ...e.props, word } })
-      if (e.surface !== 'desktop' || !isOn(s, 'desktop') || !isOn(s, 'workline')) return line
-      // The desktop app: an animation above its own line, which keeps the time and tokens.
-      const { Box, Svg } = $.ui.resolve(e)
+      const plain = e.props.message !== null ? e : { ...e, props: { ...e.props, word } }
+      if (e.surface !== 'desktop' || !isOn(s, 'desktop') || !isOn(s, 'workline')) return next(plain)
+      // The desktop app: the animation and the words, in place of its own line. Nesting the
+      // app's line inside a tree of ours broke the whole loading panel.
+      const { Box, Svg, Text } = $.ui.resolve(e)
       const spin = SPINNERS[hash(turn.id) % SPINNERS.length]!
       return (
-        <Box flexDirection="column" gap={1}>
+        <Box flexDirection="row" alignItems="center" gap={1}>
           <Svg source={spin.source} alt={spin.alt} width={200} height={56} />
-          {line}
+          <Text color={C.pink}>{(e.props.message ?? word) + e.props.suffix}</Text>
         </Box>
       )
     }
+
     const { Box, Raster } = $.ui.resolve(e)
     const requestId = e.requestId
     const now = await $.clock.now()
