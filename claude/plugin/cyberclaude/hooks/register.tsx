@@ -1,10 +1,12 @@
 import type { Register } from 'claude-code'
 
 import { CLAUDE, LETTERS_WIDTH, TITLE_B, TITLE_B_M, TITLE_B_S, type Picture, type Run } from './art'
+import { desktop, wear } from './desktop'
 import { LINES } from './lines'
 import { C } from './palette'
 import { DAYS, fill, hash, hhmm, pick, welcomeLine } from './pick'
-import { on as isOn, settings } from './settings'
+import { on as isOn, settings, type Settings } from './settings'
+import { SPINNERS } from './spinners'
 import { lineCells, SCAN_CELLS, SCAN_MS, SCAN_PATH, TAIL, turn, work } from './workline'
 
 // CyberClaude: a Night City skin for Claude Code. Each feature below has a switch,
@@ -69,6 +71,8 @@ const TOUR: Run[][] = [
 ]
 
 export const register: Register = on => {
+  desktop(on) // the desktop app's look, in desktop.tsx
+
   let line = '' // the start screen's line: one per session, stable while it redraws
   let tour: boolean | undefined // shows the tour this session (decided once)
 
@@ -78,10 +82,11 @@ export const register: Register = on => {
   let tools = 0
   let lastSeconds = 0
 
-  // Session start: the /cyber command, and the folder for the status bar.
+  // Session start: the /cyber command, the folder for the status bar, and the desktop look.
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'cyber', description: 'CyberClaude: which features are on, and how to change them' })
     cwd = await $.session.cwd()
+    await wear($)
     return next(e)
   })
 
@@ -224,7 +229,17 @@ export const register: Register = on => {
     const s = await settings($)
     const word = isOn(s, 'spinner') ? (LINES.spinner[hash(e.props.word) % LINES.spinner.length] ?? e.props.word) : e.props.word
     if (e.surface !== 'terminal' || !isOn(s, 'workline')) {
-      return next(e.props.message !== null ? e : { ...e, props: { ...e.props, word } })
+      const line = await next(e.props.message !== null ? e : { ...e, props: { ...e.props, word } })
+      if (e.surface !== 'desktop' || !isOn(s, 'desktop') || !isOn(s, 'workline')) return line
+      // The desktop app: an animation above its own line, which keeps the time and tokens.
+      const { Box, Svg } = $.ui.resolve(e)
+      const spin = SPINNERS[hash(turn.id) % SPINNERS.length]!
+      return (
+        <Box flexDirection="column" gap={1}>
+          <Svg source={spin.source} alt={spin.alt} width={200} height={56} />
+          {line}
+        </Box>
+      )
     }
     const { Box, Raster } = $.ui.resolve(e)
     const requestId = e.requestId
@@ -349,8 +364,12 @@ export const register: Register = on => {
   })
 
   // Frames: your prompts in a rounded dark-red box, tool calls in a quieter one.
+  // The desktop look styles the app's own rows instead, so these stay out of its way there.
+  const styled = (surface: string, s: Settings) => surface === 'desktop' && isOn(s, 'desktop')
+
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    if (e.props.origin.kind !== 'composer' || e.props.isExpanded || !isOn(await settings($), 'frames')) return next(e)
+    const s = await settings($)
+    if (e.props.origin.kind !== 'composer' || e.props.isExpanded || !isOn(s, 'frames') || styled(e.surface, s)) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box borderStyle="round" borderColor={C.deep} backgroundColor={C.panel} paddingX={1}>
@@ -361,7 +380,8 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
-    if (!isOn(await settings($), 'frames')) return next(e)
+    const s = await settings($)
+    if (!isOn(s, 'frames') || styled(e.surface, s)) return next(e)
     const { Box } = $.ui.resolve(e)
     const row = await next(e)
     const color = e.props.isErrored ? C.pink : e.props.isRunning ? C.cyan : C.deep
@@ -424,4 +444,6 @@ const FEATURES: Array<[string, string]> = [
   ['codeframes', 'bar and language tag on code blocks'],
   ['frames', 'boxes around prompts and tool calls'],
   ['statusbar', 'folder + ready/working bar'],
+  ['desktop', 'desktop app: colors, message boxes, sounds'],
+  ['scene', 'desktop app: moving Night City behind the chat'],
 ]

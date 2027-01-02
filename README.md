@@ -25,6 +25,15 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 
 ![A finished reply](docs/screenshots/claude-work.png)
 
+**In the Claude desktop app** (the same mod, in the Code tab):
+
+- CyberClaude colors on the whole session: near-black surfaces, cyan accents, red, green and yellow where they mean something
+- A moving Night City behind the chat: rain, lit windows, passing cars, and the pixel-art Claude on a roof under his sign
+- Your prompts and Claude's replies in cut-corner boxes, tool calls in small dark tags
+- Rain, a low hum and short blips, silent until you press the speaker in the session's title bar
+
+It's dark only. Turn it off with `cyber off claude.desktop`, or keep the colors and stop the city with `cyber off claude.scene`. `claude.frames` and `sound` work here too.
+
 **In the terminal:**
 
 - A one-line welcome when you open a window (also time-aware: Friday afternoons get their own lines)
@@ -180,7 +189,7 @@ Type `cyber`. You get a numbered list of everything; type the numbers you want t
 
 - **minimal**: keeps the colors, the prompt and the start screen, drops the jokes and sounds
 - **quiet**: no sounds, pings or pop-ups; everything else stays as it is
-- **calm**: fewer moving effects (no start-screen glitch, tab pulse or scanner line)
+- **calm**: fewer moving effects (no start-screen glitch, tab pulse, scanner line or moving city)
 - **full**: everything on
 
 ![The cyber settings menu](docs/screenshots/cyber.png)
@@ -255,7 +264,7 @@ kitty/                     the kitty settings (colors, tabs, splits, shortcuts) 
 claude/plugin/             the Claude Code mod (TypeScript, with tests)
 claude/statusline.sh       the meters under the Claude prompt (statusline.py on Windows)
 claude/theme.json          the Claude Code color theme
-art/                       pixel-art source for the start screen
+art/                       pixel-art source for the start screen, and the desktop app's city (make_scene.py)
 sounds/                    the two tiny sound effects
 ```
 

@@ -7,18 +7,13 @@ Stdlib only.
 """
 import os
 import random
+import select
 import shutil
 import signal
 import sys
+import termios
 import time
-
-WINDOWS = os.name == "nt"
-if WINDOWS:
-    import msvcrt
-else:
-    import select
-    import termios
-    import tty
+import tty
 
 GLYPHS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789<>/{}[]#$%&*+=:;"
 
@@ -49,37 +44,20 @@ def main():
         return
     out = sys.stdout
     fd = sys.stdin.fileno()
-    saved = None if WINDOWS else termios.tcgetattr(fd)
+    saved = termios.tcgetattr(fd)
     size = {"changed": True}
-    if not WINDOWS:  # Windows has no resize signal: the loop looks at the size itself
-        signal.signal(signal.SIGWINCH, lambda *_: size.update(changed=True))
-
-    def key_pressed():
-        """Wait one frame; True when a key was pressed."""
-        if WINDOWS:
-            time.sleep(1 / FPS)
-            hit = msvcrt.kbhit()
-            while msvcrt.kbhit():
-                msvcrt.getwch()
-            return hit
-        r, _, _ = select.select([fd], [], [], 1 / FPS)
-        if r:
-            os.read(fd, 64)
-        return bool(r)
+    signal.signal(signal.SIGWINCH, lambda *_: size.update(changed=True))
 
     def put(y, x, code, ch):
         if 0 <= y < rows and 0 <= x < cols - 1:
             buf.append("\x1b[%d;%dH%s%s" % (y + 1, x + 1, code, ch))
 
     try:
-        if not WINDOWS:
-            tty.setcbreak(fd)
+        tty.setcbreak(fd)
         out.write("\x1b[?1049h\x1b[?25l\x1b[2J")
         drops, cols, rows = [], 0, 0
         started = time.time()
         while True:
-            if WINDOWS and (cols, rows) != tuple(shutil.get_terminal_size((100, 30))):
-                size["changed"] = True
             if size["changed"]:
                 size["changed"] = False
                 cols, rows = shutil.get_terminal_size((100, 30))
@@ -117,15 +95,16 @@ def main():
                 put(rows - 1, 0, "\x1b[0m", " " * (cols - 1))
             out.write("".join(buf))
             out.flush()
-            if key_pressed():
+            r, _, _ = select.select([fd], [], [], 1 / FPS)
+            if r:
+                os.read(fd, 64)
                 break
     except KeyboardInterrupt:
         pass
     finally:
         out.write("\x1b[0m\x1b[2J\x1b[?25h\x1b[?1049l")
         out.flush()
-        if not WINDOWS:
-            termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
 
 
 if __name__ == "__main__":

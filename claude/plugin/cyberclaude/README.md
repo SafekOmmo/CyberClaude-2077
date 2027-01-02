@@ -5,6 +5,10 @@ It draws a pixel-art start screen with a time-aware line, Night City spinner wor
 line with a scanner animation, a time and a token count, done lines, framed code blocks, a
 folder and ready/working bar, limit warnings past 90%, and small jokes after `/compact` and `/clear`.
 
+In the Claude desktop app it's a full theme: colors, a moving Night City behind the chat, cut-corner
+message boxes and optional sounds (`hooks/desktop.tsx`; the city is drawn by `art/make_scene.py`).
+`hooks/make-colors.js` is a copy of the one in Claude Code's plugin-authoring skill.
+
 Type `/cyber` in Claude Code to see every part and whether it's on. Switch parts with the
 `cyber` command in your shell (`cyber off claude.glitch`), or by editing
 `~/.config/cyberclaude/settings.conf` (`claude.glitch = off`). Changes apply in the next session.

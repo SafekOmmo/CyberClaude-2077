@@ -89,6 +89,8 @@ FEATURES = [
     ("claude.statusbar", "Claude Code", "folder + ready/working bar", "on", ON_OFF),
     ("claude.statusline", "Claude Code", "meters under the prompt (context, limits, cost)", "on", ON_OFF),
     ("claude.theme", "Claude Code", "the CyberClaude color theme", "on", ON_OFF),
+    ("claude.desktop", "Claude desktop app", "colors, message boxes and sounds", "on", ON_OFF),
+    ("claude.scene", "Claude desktop app", "moving Night City behind the chat", "on", ON_OFF),
 ]
 if WINDOWS:  # the switches that do something there, under the names of the terminals there
     _groups = {"iTerm + kitty": "Windows Terminal + WezTerm", "kitty": "WezTerm"}
@@ -110,8 +112,8 @@ PRESETS = {
     "minimal": ("colors only: no jokes, no sounds", {k: "off" for k in JOKES}),
     "quiet": ("no sounds, pings or pop-ups; everything else stays",
               {"sound": "off", "alert": "off", "claude.warnings": "off", "claude.quips": "off"}),
-    "calm": ("fewer moving effects: no glitch, pulse or scanner",
-             {"claude.glitch": "off", "claude.workline": "off", "pulse": "off"}),
+    "calm": ("fewer moving effects: no glitch, pulse, scanner or moving city",
+             {"claude.glitch": "off", "claude.workline": "off", "pulse": "off", "claude.scene": "off"}),
     "full": ("everything on", {}),
 }
 
@@ -703,7 +705,7 @@ def main(argv):
         if not reload_kitty():
             sys.exit(1)
     elif cmd == "rain" and WINDOWS:  # execvp there returns to the shell at once, so wait for it instead
-        sys.exit(subprocess.run([sys.executable, os.path.join(HOME_DIR, "shell", "rain.py")]).returncode)
+        sys.exit(subprocess.run([sys.executable, os.path.join(HOME_DIR, "windows", "rain.py")]).returncode)
     elif cmd == "rain":
         os.execvp(sys.executable, [sys.executable, os.path.join(HOME_DIR, "shell", "rain.py")])
     elif cmd == "doctor":

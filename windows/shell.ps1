@@ -266,7 +266,7 @@ if (-not (Get-Command touch -ErrorAction Ignore)) {   # for `touch .cyberquiet`
         }
     }
 }
-function global:rain { Invoke-CyberPython "$($Cyber.Root)\shell\rain.py" }
+function global:rain { Invoke-CyberPython "$($Cyber.Root)\windows\rain.py" }
 if (Get-Command yazi -CommandType Application -ErrorAction Ignore) {   # y: browse, quit, and you're in that folder
     if (-not (Test-Path "$env:APPDATA\yazi")) { $env:YAZI_CONFIG_HOME = "$($Cyber.Root)\extras\yazi" }
     function global:y {
@@ -363,7 +363,7 @@ namespace CyberClaude { public static class Key {
     }
     Set-PSReadLineKeyHandler -Chord F24 -BriefDescription 'CyberClaude idle rain' -ScriptBlock {
         $exe, $first = if ($env:CYBER_PYTHON -and (Test-Path $env:CYBER_PYTHON)) { $env:CYBER_PYTHON, '' } else { 'py', '-3 ' }
-        Start-Process $exe -ArgumentList "$first-X utf8 `"$($Cyber.Root)\shell\rain.py`"" -NoNewWindow -Wait
+        Start-Process $exe -ArgumentList "$first-X utf8 `"$($Cyber.Root)\windows\rain.py`"" -NoNewWindow -Wait
         $Cyber.Idle.Restart()
     }
     $null = Register-EngineEvent -SourceIdentifier PowerShell.OnIdle -SupportEvent -Action { try { Invoke-CyberIdle } catch { } }
