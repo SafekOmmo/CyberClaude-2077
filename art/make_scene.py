@@ -10,9 +10,13 @@ What moves is slow and small (rain, a few windows, two cars, Claude breathing), 
 moving part has a resting place, so it looks finished with reduced motion too.
 
   py art/make_scene.py              # or python3
-  py art/make_scene.py --preview    # also writes art/scene-preview.svg, to look at it
+  py art/make_scene.py --preview [dawn|day|dusk] [fireworks|police]   # also writes art/scene-preview.svg
+
+The sky of the hour and what is going on (fireworks, police) are layers of their own, put in
+behind the towers by hooks/desktop.tsx.
 """
 import json
+import math
 import os
 import random
 import sys
@@ -106,7 +110,54 @@ def corner(x, y, dx, dy, n=18):
     return "M%d %dh%dM%d %dv%d" % (x, y, dx * n, x, y, dy * n)
 
 
+def sky(name, top, low, haze):
+    """Another time of day over the night sky. Dark on purpose: words sit on top of it."""
+    return ('<defs><linearGradient id="%s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/>'
+            '<stop offset=".5" stop-color="%s"/><stop offset=".8" stop-color="%s"/></linearGradient></defs>'
+            % (name, top, low, haze)) + path(box(0, 0, W, H), "url(#%s)" % name, 'opacity=".8"')
+
+
+def fireworks():
+    """Slow bursts, a few seconds apart; at rest all of them are open."""
+    o = ["<style>@keyframes burst{0%{opacity:0;transform:scale(.15)}25%{opacity:.9}60%{opacity:.7;transform:scale(1)}"
+         "90%,100%{opacity:0;transform:scale(1.06)}}.f{animation:burst 6s ease-out infinite backwards}</style>"]
+    for i, (x, y, r, c) in enumerate(((620, 250, 120, CYAN), (930, 170, 150, PINK), (1210, 330, 105, YELLOW), (380, 380, 90, PINK))):
+        rays, dots = [], []
+        for k in range(16):
+            dx, dy = math.cos(k * math.pi / 8), math.sin(k * math.pi / 8)
+            n = r if k % 2 == 0 else r * 0.68
+            rays.append("M%.0f %.0fL%.0f %.0f" % (dx * n * 0.4, dy * n * 0.4, dx * n * 0.86, dy * n * 0.86))
+            dots.append(box(round(dx * n) - 3, round(dy * n) - 3, 6, 6))
+        o.append('<g transform="translate(%d %d)"><g class="f" opacity=".7" style="animation-delay:%gs">%s%s</g></g>'
+                 % (x, y, i * 1.5, line("".join(rays), c, 2), path(dots, c)))
+    return "".join(o)
+
+
+def police():
+    """Red and blue light from behind the towers, trading places slowly, and a patrol car."""
+    o = ["<style>@keyframes siren{0%,100%{opacity:.75}50%{opacity:.15}}@keyframes patrol{0%,100%{transform:translateX(0)}50%{transform:translateX(-420px)}}"
+         ".p1,.p2{animation:siren 3s ease-in-out infinite}.p2{animation-delay:-1.5s}.p3{animation:patrol 40s ease-in-out infinite}</style><defs>"]
+    for name, c in (("pr", PINK), ("pb", "#3D7BFF")):
+        o.append('<radialGradient id="%s"><stop offset="0" stop-color="%s" stop-opacity=".6"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (name, c, c))
+    o.append("</defs>")
+    o.append('<ellipse class="p1" opacity=".6" cx="620" cy="640" rx="480" ry="330" fill="url(#pr)"/>')
+    o.append('<ellipse class="p2" opacity=".6" cx="1130" cy="640" rx="480" ry="330" fill="url(#pb)"/>')
+    o.append('<g class="p3">%s<g class="p1">%s</g><g class="p2">%s</g></g>' % (
+        path(box(1060, 404, 44, 9) + box(1070, 397, 22, 7), "#2A2A38"), path(box(1071, 392, 9, 5), PINK), path(box(1082, 392, 9, 5), "#3D7BFF")))
+    return "".join(o)
+
+
+SKIES = {
+    "night": "",
+    "dawn": sky("sky", "#141428", "#3A1C3A", "#7A3A3A"),
+    "day": sky("sky", "#152430", "#25383E", "#57502E"),
+    "dusk": sky("sky", "#1A1030", "#4A1440", "#8A3420"),
+}
+EVENTS = {"fireworks": fireworks(), "police": police()}
+
+
 def scene():
+    """The markup before and after the place where the sky and the event go."""
     art = json.load(open(os.path.join(HERE, "pixels.json"), encoding="utf-8"))
     o = []
 
@@ -118,6 +169,7 @@ def scene():
     o.append(path(box(0, 0, W, H), INK))
     o.append(path(box(0, 0, W, H), "url(#g1)"))
     o.append(path(box(0, 0, W, H), "url(#g2)"))
+    behind, o = o, []
 
     # the terminal backdrop's line art (design B), up where the sky is empty
     for y, x0, tag, c in ((84, 1130, "0X7F3A", CYAN), (104, 1090, "", RED), (330, 1180, "SEC.04", RED),
@@ -184,20 +236,26 @@ def scene():
              ".c1{animation:east 70s linear -20s infinite}.c2{animation:west 52s linear -12s infinite}"
              ".s{animation:scan 24s ease-in-out infinite}")
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" preserveAspectRatio="xMaxYMax slice">'
-            "<style>%s</style>%s</svg>" % (W, H, style, "".join(o)))
+            "<style>%s</style>%s" % (W, H, style, "".join(behind)), "".join(o) + "</svg>")
 
 
 def main():
-    svg = scene()
-    if len(svg) > LIMIT:
-        sys.exit("the scene is %d characters, over %d: draw less" % (len(svg), LIMIT))
+    before, after = scene()
+    size = len(before + after) + max(map(len, SKIES.values())) + max(map(len, EVENTS.values()))
+    if size > LIMIT:
+        sys.exit("the scene is %d characters, over %d: draw less" % (size, LIMIT))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("// Generated by art/make_scene.py. Do not edit by hand.\n")
-        f.write("export const SCENE = `%s`\n" % svg)
-    print("wrote", os.path.relpath(OUT, ROOT), len(svg), "characters")
+        f.write("const BEFORE = `%s`\nconst AFTER = `%s`\n" % (before, after))
+        for name, layers in (("SKIES", SKIES), ("EVENTS", EVENTS)):
+            f.write("const %s = {\n%s}\n" % (name, "".join("  %s: `%s`,\n" % kv for kv in layers.items())))
+        f.write("\nexport type Sky = keyof typeof SKIES\nexport type CityEvent = keyof typeof EVENTS\n"
+                "/** The whole scene, as one SVG. */\n"
+                "export const city = (sky: Sky, event?: CityEvent): string => BEFORE + SKIES[sky] + (event ? EVENTS[event] : '') + AFTER\n")
+    print("wrote", os.path.relpath(OUT, ROOT), "at most", size, "characters")
     if "--preview" in sys.argv:
         with open(os.path.join(HERE, "scene-preview.svg"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(svg)
+            f.write(before + "".join({**SKIES, **EVENTS}.get(a, "") for a in sys.argv) + after)
         print("wrote art/scene-preview.svg")
 
 

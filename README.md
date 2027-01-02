@@ -19,6 +19,8 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 - A red/cyan bar showing the folder and whether Claude is working or ready
 - Two meters under the prompt: how full the context is, and your 5-hour and weekly limits, each with its reset time
 - Pop-ups when a limit passes 90%, and small jokes after `/compact` and `/clear`
+- Street cred: every reply that used tools is a gig that pays eddies and cred, with extra for passing tests and commits. Levels run from Street Kid to Night City Legend; `/cred` shows yours (`cyber off claude.cred` stops it)
+- Black ICE: a question before a command that destroys work for good, like `git reset --hard`, a force push or a recursive delete, in auto mode too. It's a reminder that matches common commands, not a security barrier, and it stays out of runs where nobody can answer, like `claude -p` (`cyber off claude.ice` stops it)
 - A `/cyber` command that lists all of the above and what's on
 
 ![Claude working](docs/screenshots/claude-work-working.png)
@@ -29,6 +31,7 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 
 - CyberClaude colors on the whole session: near-black surfaces, cyan accents, red, green and yellow where they mean something
 - A moving Night City behind the chat: rain, lit windows, passing cars, and the pixel-art Claude on a roof under his sign
+- The city keeps your hours: night, dawn, smoggy day and dusk. Passing tests set off fireworks, failing ones bring the police (`cyber off claude.living` keeps it always night)
 - Your prompts and Claude's replies in cut-corner boxes, tool calls in small dark tags
 - Rain, a low hum and short blips, silent until you press the speaker in the session's title bar
 

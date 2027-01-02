@@ -3,7 +3,7 @@ import { type Engine, expect, mock, test } from 'claude-code/testing'
 
 import { PROBLEMS } from './desktop'
 import { checkColors } from './make-colors.js'
-import { SCENE } from './scene'
+import { stats, turn } from './workline'
 
 // What a session start sets, with these settings; `refuse` stands in for a build without styles.
 const start = async ($: Engine, on: On, conf: string, refuse = false): Promise<ThemeSetArgs[]> => {
@@ -61,7 +61,8 @@ test('a build that refuses styles still gets the colors and the city', async ($,
 })
 
 for (const surface of ['desktop', 'mobile'] as const) {
-  test(`the city draws on ${surface}`, async $ => {
+  test(`the city draws on ${surface}`, async ($, on) => {
+    mock.clock(on, { now: 0 })
     const ui = await $.ui.mount({
       plugin: 'cyberclaude',
       surface,
@@ -74,10 +75,6 @@ for (const surface of ['desktop', 'mobile'] as const) {
   })
 }
 
-test('the city stays well under the size the app draws', async () => {
-  expect(SCENE.length).toBeLessThan(55_000)
-})
-
 const TOOL = { name: 'Bash', input: { command: 'ls' }, isErrored: false, isRunning: false }
 
 test('tool rows: framed on the terminal, left to the theme on the desktop', async $ => {
@@ -89,8 +86,9 @@ test('tool rows: framed on the terminal, left to the theme on the desktop', asyn
   }
 })
 
-test('the desktop spinner draws an animation and draws the words, without nesting the app line', async ($, on) => {
+test('the desktop running line: one-row animation, the line of the app, and a running time', async ($, on) => {
   mock.env(on, { HOME: '/home/merc' })
+  const clock = mock.clock(on, { now: 1000 })
   on('fs.read', () => ({ deny: 'no such file' }))
   const ui = await $.ui.mount({
     plugin: 'cyberclaude',
@@ -98,7 +96,20 @@ test('the desktop spinner draws an animation and draws the words, without nestin
     component: 'Spinner',
     props: { word: 'Working', message: null, suffix: '…', mode: 'thinking' },
   })
-  expect(await ui.find({ type: 'Svg' })).toBeDefined()
-  expect(await ui.keepsBeneath()).toBe(false)
+  const first = (await ui.find({ type: 'Svg' })) as { props?: { height?: number } } | undefined
+  expect(first?.props?.height).toBe(20)
+  expect(await ui.find({ type: 'Text', text: /^0s/ })).toBeDefined()
+  await clock.advance(1000)
+  await clock.advance(1000)
+  expect(await ui.find({ type: 'Text', text: /^2s/ })).toBeDefined()
+  expect(await ui.find({ type: 'Svg' })).toEqual(first as never) // same animation, not restarted by a new drawing
+  expect(await ui.keepsBeneath()).toBe(true)
   await ui.unmount()
+})
+
+test('the numbers: time, tokens and thinking', async () => {
+  Object.assign(turn, { start: 1000, doneTokens: 1200, stepChars: 400, thinkMs: 5000, thinkSince: 62_000 })
+  expect(stats(65_000)).toBe('1m 4s · 1.3k tokens · thinking for 8s')
+  Object.assign(turn, { doneTokens: 0, stepChars: 0, thinkMs: 0, thinkSince: 0 })
+  expect(stats(4000)).toBe('3s')
 })

@@ -89,8 +89,11 @@ FEATURES = [
     ("claude.statusbar", "Claude Code", "folder + ready/working bar", "on", ON_OFF),
     ("claude.statusline", "Claude Code", "meters under the prompt (context, limits, cost)", "on", ON_OFF),
     ("claude.theme", "Claude Code", "the CyberClaude color theme", "on", ON_OFF),
+    ("claude.cred", "Claude Code", "street cred and eddies for finished gigs (/cred)", "on", ON_OFF),
+    ("claude.ice", "Claude Code", "asks you before commands that destroy work", "on", ON_OFF),
     ("claude.desktop", "Claude desktop app", "colors, message boxes and sounds", "on", ON_OFF),
     ("claude.scene", "Claude desktop app", "moving Night City behind the chat", "on", ON_OFF),
+    ("claude.living", "Claude desktop app", "the city follows the time and your tests", "on", ON_OFF),
 ]
 if WINDOWS:  # the switches that do something there, under the names of the terminals there
     _groups = {"iTerm + kitty": "Windows Terminal + WezTerm", "kitty": "WezTerm"}
@@ -107,11 +110,11 @@ BY_NAME = {f[0]: f for f in FEATURES}
 # Presets switch a group of things at once. Settings that take a value (backdrop, alert.after,
 # quiet.hours) are left alone. "quiet" only switches things off; the rest is left as it is.
 JOKES = ["welcome", "errors", "notfound", "jackout", "sound", "claude.glitch", "claude.spinner",
-         "claude.done", "claude.hint", "claude.tips", "claude.quips"]
+         "claude.done", "claude.hint", "claude.tips", "claude.quips", "claude.cred"]
 PRESETS = {
     "minimal": ("colors only: no jokes, no sounds", {k: "off" for k in JOKES}),
     "quiet": ("no sounds, pings or pop-ups; everything else stays",
-              {"sound": "off", "alert": "off", "claude.warnings": "off", "claude.quips": "off"}),
+              {"sound": "off", "alert": "off", "claude.warnings": "off", "claude.quips": "off", "claude.cred": "off"}),
     "calm": ("fewer moving effects: no glitch, pulse, scanner or moving city",
              {"claude.glitch": "off", "claude.workline": "off", "pulse": "off", "claude.scene": "off"}),
     "full": ("everything on", {}),

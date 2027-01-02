@@ -78,7 +78,18 @@ const fmtTime = (ms: number): string => {
 const fmtTokens = (n: number): string => (n < 1000 ? `${n}` : `${(n / 1000).toFixed(1)}k`)
 
 /** The main loop's current turn (subagents' turns are not counted). */
-export const turn = { id: '', start: 0, doneTokens: 0, stepChars: 0 }
+export const turn = { id: '', start: 0, doneTokens: 0, stepChars: 0, thinkMs: 0, thinkSince: 0 }
+
+/** The desktop app's numbers: "1m 4s · 1.2k tokens · thought for 8s". */
+export const stats = (now: number): string => {
+  const tokens = turn.doneTokens + Math.round(turn.stepChars / 4)
+  const thinking = turn.thinkMs + (turn.thinkSince ? now - turn.thinkSince : 0)
+  return [
+    fmtTime(now - turn.start),
+    ...(tokens > 0 ? [`${fmtTokens(tokens)} tokens`] : []),
+    ...(thinking >= 1000 ? [`${turn.thinkSince ? 'thinking' : 'thought'} for ${fmtTime(thinking)}`] : []),
+  ].join(' · ')
+}
 
 /** What the line shows now: the render hook sets it, the clock repaints from it. */
 export const work: {
