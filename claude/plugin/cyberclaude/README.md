@@ -11,7 +11,7 @@ message boxes and optional sounds (`hooks/desktop.tsx`; the city is drawn by `ar
 
 Finished gigs pay street cred and eddies (`hooks/cred.ts`, `/cred`). Black ICE asks you before commands
 that destroy work (`hooks/shellcmd.ts`): a reminder, not a security barrier. On the desktop the sky
-follows the time of day.
+changes every hour of the day.
 
 Type `/cyber` in Claude Code to see every part and whether it's on. Switch parts with the
 `cyber` command in your shell (`cyber off claude.glitch`), or by editing

@@ -31,7 +31,7 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 
 - CyberClaude colors on the whole session: near-black surfaces, cyan accents, red, green and yellow where they mean something
 - A moving Night City behind the chat: rain, lit windows, passing cars, and the pixel-art Claude on a roof under his sign
-- The city keeps your hours: night, dawn, smoggy day and dusk (`cyber off claude.living` keeps it always night)
+- The city keeps your hours: 24 skies, one for each hour, with a sun and a moon that cross it (`cyber off claude.living` keeps it always midnight)
 - Your prompts and Claude's replies in cut-corner boxes, tool calls in small dark tags
 - Rain, a low hum and short blips, silent until you press the speaker in the session's title bar
 

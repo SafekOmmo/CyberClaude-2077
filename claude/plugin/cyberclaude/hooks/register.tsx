@@ -527,5 +527,5 @@ const FEATURES: Array<[string, string]> = [
   ['ice', 'asks you before commands that destroy work'],
   ['desktop', 'desktop app: colors, message boxes, sounds'],
   ['scene', 'desktop app: moving Night City behind the chat'],
-  ['living', 'desktop app: the sky follows the time of day'],
+  ['living', 'desktop app: the sky changes every hour of the day'],
 ]

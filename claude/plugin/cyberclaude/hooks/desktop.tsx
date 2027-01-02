@@ -2,7 +2,7 @@ import type { EngineInterface, On, ThemeMessageRule, ThemeSetArgs, ThemeSound, T
 
 import { makeColors } from './make-colors.js'
 import { C } from './palette'
-import { city, type Sky } from './scene'
+import { city } from './scene'
 import { on as isOn, settings, type Settings } from './settings'
 
 // The Claude desktop app: the same Night City, as the app's own theme. Colors for every
@@ -96,7 +96,7 @@ export const SOUND: ThemeSound = {
 export const lookFor = (s: Settings): ThemeSetArgs => ({
   colors: COLORS,
   backdrop: isOn(s, 'scene')
-    ? { scene: SCENE_NAME, glass: { blur: 14, tint: C.ink, opacity: 0.72 } }
+    ? { scene: SCENE_NAME, glass: { blur: 2, tint: C.ink, opacity: 0.45 } }
     : { color: 'surface-0' },
   style: styleFor(isOn(s, 'frames')),
   ...(s.sound === 'off' ? {} : { sound: SOUND }),
@@ -119,13 +119,12 @@ export async function wear($: EngineInterface): Promise<void> {
   }
 }
 
-// The living city: the sky follows the clock. A new sky swaps the drawing and restarts its motion,
+// The living city: a sky for every hour of the day. A new sky swaps the drawing and restarts its motion,
 // so it is asked for only when the hour changes it.
-const living: { isDrawn: boolean; sky: Sky } = { isDrawn: false, sky: 'night' }
+const living = { isDrawn: false, hour: 0 }
 
-export const skyAt = (hour: number): Sky => (hour < 5 || hour >= 20 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : 'dusk')
-async function skyNow($: EngineInterface): Promise<Sky> {
-  return skyAt(new Date(await $.clock.now()).getHours())
+async function hourNow($: EngineInterface): Promise<number> {
+  return new Date(await $.clock.now()).getHours()
 }
 
 /** Draws the city behind the chat. */
@@ -133,15 +132,16 @@ export function desktop(on: On): void {
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.props.scene !== SCENE_NAME || (e.surface !== 'desktop' && e.surface !== 'mobile')) return next(e)
     const { Svg } = $.ui.resolve(e)
-    if (isOn(await settings($), 'living')) {
-      living.sky = await skyNow($)
+    const isLiving = isOn(await settings($), 'living')
+    if (isLiving) {
+      living.hour = await hourNow($)
       if (!living.isDrawn) {
         living.isDrawn = true
         $.clock.every(60_000, async () => {
-          if ((await skyNow($)) !== living.sky) $.ui.invalidate('ui.render')
+          if ((await hourNow($)) !== living.hour) $.ui.invalidate('ui.render')
         })
       }
     }
-    return <Svg source={city(living.sky)} alt="Night City in the rain, with a pixel-art Claude on a roof" isInteractive />
+    return <Svg source={city(isLiving ? living.hour : 0)} alt="Night City in the rain, with a pixel-art Claude on a roof" isInteractive />
   })
 }

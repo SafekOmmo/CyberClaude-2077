@@ -1,7 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { levelOf, money, payout, sheet, startOf, titleOf } from './cred'
-import { skyAt } from './desktop'
 import { city } from './scene'
 import { danger, isCommit, isTest, saysFailed } from './shellcmd'
 
@@ -115,10 +114,27 @@ test('ICE asks a person, keeps a deny, and stays out of unattended runs', async 
   expect((await check('git reset --hard', 'person')).decision).toBe('deny')
 })
 
-test('the city follows the clock, and every version fits', async () => {
-  expect([3, 6, 12, 18, 22].map(skyAt)).toEqual(['night', 'dawn', 'day', 'dusk', 'night'])
-  for (const sky of ['night', 'dawn', 'day', 'dusk'] as const) {
-    const svg = city(sky)
+test('the sky on the desktop changes with the hour', async ($, on) => {
+  const now = new Date(2077, 0, 1, 23, 59).getTime()
+  const clock = mock.clock(on, { now })
+  const ui = await $.ui.mount({
+    plugin: 'cyberclaude',
+    surface: 'desktop',
+    component: 'Backdrop',
+    requestId: 'backdrop',
+    props: { scene: 'night-city', plugin: 'cyberclaude', glass: false },
+  })
+  const source = async () => (await ui.find({ type: 'Svg' }))?.props.source
+  expect(await source()).toBe(city(23))
+  await clock.advance(120_000)
+  expect(await source()).toBe(city(0))
+  await ui.unmount()
+})
+
+test('the city has 24 skies, and every version fits', async () => {
+  const skies = Array.from({ length: 24 }, (_, hour) => city(hour))
+  expect(new Set(skies).size).toBe(24)
+  for (const svg of skies) {
     expect(svg.length).toBeLessThan(55_000)
     expect(svg.endsWith('</svg>')).toBe(true)
   }
