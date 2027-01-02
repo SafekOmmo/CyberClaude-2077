@@ -128,7 +128,8 @@ def sky(hour):
     top, middle, low = (mix(x, y, (hour - a[0]) / (b[0] - a[0])) for x, y in zip(a[1:], b[1:]))
     sun = 6 <= hour <= 18
     t = ((hour - 6) if sun else (hour - 18) % 24) / 12
-    x, y = round(140 + 1000 * t), round(560 - 400 * math.sin(math.pi * t))
+    # up beside the left landmarks, down beside the right ones: the middle stays calm for the words
+    x, y = round(150 + 320 * t if t < 0.5 else 920 + 160 * t), round(560 - 400 * math.sin(math.pi * t))
     color = mix("#F0C060", "#FF5A3C", abs(t - 0.5) * 2) if sun else "#C4D2E0"
     size = 50 if sun else 36
     o = ['<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset=".45" stop-color="%s"/>'
@@ -151,13 +152,13 @@ def sky(hour):
 SKIES = [sky(hour) for hour in range(24)]
 
 
-def megabuilding(x, top, w, number, color):
+def megabuilding(x, top, w, number, color, foot):
     """A housing block the size of a district: shoulders, floor bands, a lit shaft, its number."""
     o = [path(box(x, top + 60, w, H - top) + box(x + 24, top, w - 48, 60) + box(x + 50, top - 26, w // 3, 26), MID)]
     o.append(path([box(x, y, w, 3) for y in range(top + 96, 860, 46)], "#1E1A29"))  # floors
     sx, sw = x + w * 0.42, w * 0.16
     o.append(path(box(sx, top + 110, sw, 760 - top), "#1C1322"))
-    o.append(path([box(sx + 6, y, sw - 12, 3) for y in range(top + 118, 850, 15)], color, 'opacity=".55"'))
+    o.append(path([box(sx + 6, y, sw - 12, 3) for y in range(top + 118, foot, 15)], color, 'opacity=".55"'))
     o.append(line("M%g %gH%gM%g %gV%g" % (x + 24, top, x + w - 24, x, top + 60, top + 200), color, 2, 'opacity=".7"'))
     o.append(path(label(x + 34, top + 20, number, 5), color, 'opacity=".85"'))
     return "".join(o), [(x + 2, top + 92, w * 0.38), (x + w * 0.6, top + 92, w * 0.38)]
@@ -204,7 +205,7 @@ def scene():
     o.append(path([box(39, y, 11, 11) + box(50, y + 5, 18, 1.5) for y in range(100, 700, 138)], RED, 'opacity=".45"'))
 
     # searchlights from the corpo plaza
-    o.append('<g opacity=".09"><path class="l1" fill="#BFEFFF" d="M850 700L580 -200H734Z"/><path class="l2" fill="#FF8FA3" d="M1010 700L1151 -200H1293Z"/></g>')
+    o.append('<g opacity=".09"><path class="l1" fill="#BFEFFF" d="M390 700L120 -200H274Z"/><path class="l2" fill="#FF8FA3" d="M1180 700L1321 -200H1463Z"/></g>')
 
     # far off: a wall of towers
     far, t = skyline(780, 130, 400, 44, 92, FAR, 22)
@@ -213,27 +214,27 @@ def scene():
     o.append('<g opacity=".45">%s%s%s</g>' % (path(g["c"] + g["t1"], CYAN), path(g["r"] + g["t2"], RED), path(g["y"], YELLOW)))
     o.append('<g class="c1">%s%s</g>' % (path(box(420, 470, 11, 3) + box(520, 462, 9, 3), CYAN), path(box(405, 471, 13, 1.5), CYAN, 'opacity=".4"')))
 
-    # corpo plaza: the towers everybody in the city can see
-    o.append(path(box(930, 190, 74, 700) + box(1022, 230, 74, 700) + box(1004, 330, 18, 30) + box(1004, 480, 18, 30) +  # twin slabs
-                  "M700 900V330L724 270V210L742 160L760 210V270L784 330V900Z" + box(740, 90, 4, 80) +  # the spire
-                  "M540 900V380L640 300V900Z" +  # the blade
-                  box(818, 400, 92, 500) + box(808, 440, 112, 12) + box(808, 520, 112, 12) + box(808, 600, 112, 12), CORPO))  # the stack
-    o.append(path(box(964, 206, 5, 560) + box(1056, 246, 5, 560), RED, 'opacity=".75"'))
-    o.append(line("M930 190H1004M1022 230H1096", RED, 3))
-    o.append(line("M742 160V700M724 270V210L742 160L760 210V270", CYAN, 1.5, 'opacity=".6"'))
-    o.append(line("M540 380L640 300", YELLOW, 3, 'opacity=".8"'))
-    o.append(path(box(808, 440, 112, 3) + box(808, 520, 112, 3) + box(808, 600, 112, 3), PINK, 'opacity=".8"'))
-    g = windows([(930, 250, 36), (970, 250, 36), (1022, 290, 36), (1062, 290, 36), (544, 390, 92), (704, 340, 34), (746, 340, 34), (820, 460, 88)], 12, 3, 0.2, 800)
+    # the corpo towers everybody can see: the bright ones at the sides, the middle is for the chat
+    o.append(path(box(1100, 190, 74, 700) + box(1192, 230, 74, 700) + box(1174, 330, 18, 30) + box(1174, 480, 18, 30) +  # twin slabs
+                  "M350 900V330L374 270V210L392 160L410 210V270L434 330V900Z" + box(390, 90, 4, 80) +  # the spire
+                  "M470 900V470L570 390V900Z" +  # the blade
+                  box(718, 460, 92, 440) + box(708, 500, 112, 12) + box(708, 580, 112, 12), CORPO))  # the stack
+    o.append(path(box(1134, 206, 5, 560) + box(1226, 246, 5, 560), RED, 'opacity=".75"'))
+    o.append(line("M1100 190H1174M1192 230H1266", RED, 3))
+    o.append(line("M392 160V700M374 270V210L392 160L410 210V270", CYAN, 1.5, 'opacity=".6"'))
+    o.append(line("M470 470L570 390", YELLOW, 3, 'opacity=".4"'))
+    o.append(path(box(708, 500, 112, 3) + box(708, 580, 112, 3), PINK, 'opacity=".3"'))
+    g = windows([(1100, 250, 36), (1140, 250, 36), (1192, 290, 36), (1232, 290, 36), (354, 340, 34), (396, 340, 34)], 12, 3, 0.25, 800)
     o.append('<g opacity=".6">%s%s%s</g>' % (path(g["c"] + g["t1"], CYAN), path(g["r"] + g["t2"], PINK), path(g["y"], YELLOW)))
-    o.append('<g class="w1">%s</g>' % path(box(739, 86, 6, 6) + box(932, 182, 5, 5) + box(1089, 222, 5, 5), PINK))
+    o.append('<g class="w1">%s</g>' % path(box(389, 86, 6, 6) + box(1102, 182, 5, 5) + box(1259, 222, 5, 5), PINK))
 
-    # a koi of light over the plaza, and a ring of ads round the spire
+    # a koi of light over the right block, and a ring of ads round the spire
     koi = "M0 0C30 -26 84 -26 122 -5C140 -12 152 -28 172 -30C160 -12 160 12 172 30C152 28 140 12 122 5C84 26 30 26 0 0ZM52 -20C62 -38 84 -38 100 -30L94 -13M40 18C46 34 58 40 72 38L62 20"
-    o.append('<g class="k"><g transform="translate(1120 380) scale(.95)">%s%s%s%s</g></g>' % (
+    o.append('<g class="k"><g transform="translate(1395 352) scale(.95)">%s%s%s%s</g></g>' % (
         path(koi, CYAN, 'opacity=".2"'), line(koi, CYAN, 1.5, 'opacity=".8"'),
         line("M44 -19C52 -6 52 6 44 19M62 -20C70 -7 70 7 62 20M80 -18C87 -6 87 6 80 18M98 -13C103 -5 103 5 98 13", PINK, 2, 'opacity=".7"'),
         path(box(16, -6, 4, 4), YELLOW)))
-    o.append('<ellipse cx="742" cy="400" rx="76" ry="15" fill="none" stroke="%s" stroke-width="5" stroke-dasharray="22 7 46 9" class="t1" opacity=".55"/>' % PINK)
+    o.append('<ellipse cx="392" cy="300" rx="76" ry="15" fill="none" stroke="%s" stroke-width="5" stroke-dasharray="22 7 46 9" class="t1" opacity=".55"/>' % PINK)
 
     # smog between the plaza and the blocks in front of it
     o.append(path(box(0, 560, W, 340), "url(#smog)"))
@@ -241,8 +242,8 @@ def scene():
     # megabuildings, with the city packed in between them
     mid, t = skyline(880, 60, 210, 64, 120, MID, 30)
     o.append(mid)
-    for x, top, w, number, c in ((110, 330, 300, "H7", CYAN), (1150, 440, 250, "H4", YELLOW)):
-        svg, walls = megabuilding(x, top, w, number, c)
+    for x, top, w, number, c, foot in ((20, 330, 300, "H7", CYAN, 850), (1315, 420, 250, "H4", YELLOW, 640)):  # H4's lights stop above the sign
+        svg, walls = megabuilding(x, top, w, number, c, foot)
         o.append(svg)
         t += walls
     g = windows(t, 17, 4, 0.13, 880)
@@ -250,13 +251,13 @@ def scene():
     o.append('<g class="w1" opacity=".7">%s</g><g class="w2" opacity=".7">%s</g>' % (path(g["t1"], CYAN), path(g["t2"], PINK)))
 
     # signs: tall ones down the walls, a screen on the big block
-    for x, y, w, h, c, text in ((424, 560, 34, 150, PINK, "夜市街"), (676, 610, 30, 120, CYAN, "電脳"), (1106, 590, 32, 140, RED, "未来城")):
+    for x, y, w, h, c, text in ((326, 540, 34, 150, PINK, "夜市街"), (74, 540, 30, 120, CYAN, "電脳"), (1276, 520, 32, 140, RED, "未来城")):
         o.append(path(box(x, y, w, h), "#0B0B10") + line("M%d %dh%dv%dh-%dz" % (x, y, w, h, w), c, 2))
         for i, ch in enumerate(text):
             o.append('<text x="%g" y="%g" fill="%s" font-family="sans-serif" font-weight="bold" font-size="%d" text-anchor="middle">%s</text>'
                      % (x + w / 2, y + (i + 0.5) * h / len(text) + 9, c, w - 9, ch))
-    o.append(path(box(290, 470, 104, 58), "#1A0A14") + line("M290 470h104v58h-104z", PINK, 2) + path(label(300, 480, "NO FUTURE", 2.4), YELLOW) +
-             path(box(300, 502, 84, 3) + box(300, 510, 56, 3) + box(300, 518, 70, 3), PINK, 'opacity=".7"'))
+    o.append(path(box(206, 470, 104, 58), "#1A0A14") + line("M206 470h104v58h-104z", PINK, 2) + path(label(216, 480, "NO FUTURE", 2.4), YELLOW) +
+             path(box(216, 502, 84, 3) + box(216, 510, 56, 3) + box(216, 518, 70, 3), PINK, 'opacity=".7"'))
 
     # the highways, one over the other, on their legs
     low, high = "M-40 800C260 770 420 850 700 800S1120 700 1640 790", "M-40 690C200 720 380 740 620 690S900 640 1180 700S1500 800 1640 790"
@@ -300,13 +301,14 @@ def scene():
              "@keyframes sweep{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}"
              "@keyframes swim{0%,100%{transform:translate(0,0)}50%{transform:translate(-46px,-16px)}}"
              ".t1{animation:drive 16s linear infinite}.t2{animation:back 18s linear infinite}"
-             ".l1{transform-origin:850px 700px;animation:sweep 38s ease-in-out infinite}.l2{transform-origin:1010px 700px;animation:sweep 46s ease-in-out -20s infinite}"
+             ".l1{transform-origin:390px 700px;animation:sweep 38s ease-in-out infinite}.l2{transform-origin:1180px 700px;animation:sweep 46s ease-in-out -20s infinite}"
              ".k{animation:swim 30s ease-in-out infinite}"
              ".w1{animation:dim 11s ease-in-out infinite}.w2{animation:dim 17s ease-in-out -6s infinite}"
              ".n{animation:glow 9s ease-in-out infinite}.b{animation:breathe 5s steps(2,jump-none) infinite}"
              ".r1{animation:fall 9s linear infinite}.r2{animation:fall 6s linear infinite}"
              ".c1{animation:east 70s linear -20s infinite}.c2{animation:west 52s linear -12s infinite}"
              ".s{animation:scan 24s ease-in-out infinite}")
+    o.append(path(box(0, 0, W, H), INK, 'opacity=".5"'))  # dims the whole city: higher is darker
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" preserveAspectRatio="xMaxYMax slice">'
             "<style>%s</style>%s" % (W, H, style, "".join(behind)), "".join(o) + "</svg>")
 

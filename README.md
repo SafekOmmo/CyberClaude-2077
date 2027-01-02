@@ -35,6 +35,8 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 - Your prompts and Claude's replies in cut-corner boxes, tool calls in small dark tags
 - Rain, a low hum and short blips, silent until you press the speaker in the session's title bar
 
+No city on Windows? Turn on Settings > Personalization > Colors > Transparency effects, then quit Claude fully (tray icon too) and reopen it. With that setting off, the app hides the city.
+
 It's dark only. Turn it off with `cyber off claude.desktop`, or keep the colors and stop the city with `cyber off claude.scene`. `claude.frames` and `sound` work here too.
 
 **In the terminal:**
