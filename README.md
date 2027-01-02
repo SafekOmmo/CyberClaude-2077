@@ -2,7 +2,7 @@
 
 A Night City skin for the Claude desktop app, on Windows and Mac. It dresses up the Code tab, and there's a matching look for your [terminal](#in-the-terminal) if you want it.
 
-![Night City at dusk, the moving backdrop behind the chat](docs/screenshots/city.svg)
+<img src="docs/screenshots/city.svg" width="100%" alt="Night City at dusk, the moving backdrop behind the chat">
 
 *The city that runs behind your chat, here at 18:00. In the app it sits under a layer of dark glass, so it looks darker than this.*
 
