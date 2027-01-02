@@ -2,9 +2,9 @@
 
 **A living Night City behind your chat, and ten Cyberpunk animations while Claude works.** A skin for the Claude desktop app, on Windows and Mac. It dresses up the Code tab, and there's a matching look for your [terminal](#in-the-terminal) if you want it.
 
-<img src="docs/screenshots/city.svg" width="100%" alt="Night City at dusk, the moving backdrop behind the chat">
+<img src="docs/screenshots/night-city.png" width="100%" alt="Night City at sunset: megabuildings, neon signs, two highways, a hologram fish and a pixel-art Claude on his roof">
 
-*The city that runs behind your chat, here at 18:00. The pictures on this page are at full brightness; the app dims the city so your words stay easy to read.*
+*The city that runs behind your chat, here at 18:00. [See it move](#the-background-a-city-that-keeps-your-hours). The pictures on this page are at full brightness; the app dims the city so your words stay easy to read.*
 
 I spend most of my day talking to Claude, and the stock look got old. So I gave it a city: rain, neon, a pixel-art Claude in a street jacket, and a pile of sarcastic one-liners. It started in the terminal and has since moved into the desktop app.
 
@@ -13,6 +13,8 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 ## The background: a city that keeps your hours
 
 Rain falls, traffic runs on two highways, searchlights sweep, a hologram fish swims past and Claude sits on his roof. The sky changes every hour with your clock: 24 of them, with a sun and a moon.
+
+<img src="docs/screenshots/city.svg" width="100%" alt="Night City at dusk, the moving backdrop behind the chat">
 
 | 03:00 | 07:00 |
 | --- | --- |
