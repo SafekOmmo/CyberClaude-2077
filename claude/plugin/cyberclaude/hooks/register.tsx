@@ -1,11 +1,15 @@
 import type { Register } from 'claude-code'
 
 import { CLAUDE, LETTERS_WIDTH, TITLE_B, TITLE_B_M, TITLE_B_S, type Picture, type Run } from './art'
+import { levelOf, load, money, pay, sheet, titleOf, type Cred } from './cred'
+import { desktop, wear } from './desktop'
 import { LINES } from './lines'
 import { C } from './palette'
 import { DAYS, fill, hash, hhmm, pick, welcomeLine } from './pick'
-import { on as isOn, settings } from './settings'
-import { lineCells, SCAN_CELLS, SCAN_MS, SCAN_PATH, TAIL, turn, work } from './workline'
+import { on as isOn, settings, type Settings } from './settings'
+import { danger, isCommit, isTest, saysFailed } from './shellcmd'
+import { HEIGHT, SPINNERS, WIDTH } from './spinners'
+import { lineCells, SCAN_CELLS, SCAN_MS, SCAN_PATH, stats, TAIL, turn, work } from './workline'
 
 // CyberClaude: a Night City skin for Claude Code. Each feature below has a switch,
 // `claude.<name>` in ~/.config/cyberclaude/settings.conf (the `cyber` command writes it).
@@ -69,6 +73,8 @@ const TOUR: Run[][] = [
 ]
 
 export const register: Register = on => {
+  desktop(on) // the desktop app's look, in desktop.tsx
+
   let line = '' // the start screen's line: one per session, stable while it redraws
   let tour: boolean | undefined // shows the tour this session (decided once)
 
@@ -78,10 +84,16 @@ export const register: Register = on => {
   let tools = 0
   let lastSeconds = 0
 
-  // Session start: the /cyber command, and the folder for the status bar.
+  // Street cred: what this gig has earned so far, and the totals (read on first use).
+  let gig = { tools: 0, passed: false, committed: false }
+  let cred: Cred | undefined
+
+  // Session start: the /cyber and /cred commands, the folder for the status bar, and the desktop look.
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'cyber', description: 'CyberClaude: which features are on, and how to change them' })
+    await $.command.register({ name: 'cred', description: 'CyberClaude: your street cred, level and eddies' })
     cwd = await $.session.cwd()
+    await wear($)
     return next(e)
   })
 
@@ -101,6 +113,21 @@ export const register: Register = on => {
       ].join('\n'),
     }
   })
+
+  on('command.run', { command: 'cred' }, async $ => ({
+    text: isOn(await settings($), 'cred') ? sheet(await load($)) : 'Street cred is off here. Switch it on with `cyber on claude.cred`.',
+  }))
+
+  // Black ICE: a command that destroys work for good is put to you first, in auto mode too.
+  // Where nobody can be asked (claude -p) an ask would be a refusal, so the verdict stands.
+  for (const tool of ['Bash', 'PowerShell']) {
+    on('tool.check', { tool }, async ($, e, next) => {
+      const verdict = await next(e)
+      if (verdict.decision === 'deny' || e.approver === undefined || !isOn(await settings($), 'ice')) return verdict
+      const why = danger(String((e.input as { command?: unknown } | null)?.command ?? ''))
+      return why ? { decision: 'ask', reason: `BLACK ICE: ${why}` } : verdict
+    })
+  }
 
   // Start screen: Claude centred, the largest CYBERCLAUDE title that fits, then the
   // slogan, the info line, a (time-aware) line and where the settings are.
@@ -196,7 +223,7 @@ export const register: Register = on => {
   // Count the main turn's time and tokens for the working line.
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
-      Object.assign(turn, { id: e.turnId, start: await $.clock.now(), doneTokens: 0, stepChars: 0 })
+      Object.assign(turn, { id: e.turnId, start: await $.clock.now(), doneTokens: 0, stepChars: 0, thinkMs: 0, thinkSince: 0 })
     }
     return next(e)
   })
@@ -207,12 +234,19 @@ export const register: Register = on => {
       return yield* stream
     }
     turn.stepChars = 0
+    const thought = async () => {
+      if (turn.thinkSince) turn.thinkMs += (await $.clock.now()) - turn.thinkSince
+      turn.thinkSince = 0
+    }
     for await (const c of stream) {
+      if (c.kind === 'thinking') turn.thinkSince ||= await $.clock.now()
+      else if (c.kind === 'text' || c.kind === 'input') await thought()
       if (c.kind === 'text' || c.kind === 'thinking') turn.stepChars += c.text.length
       else if (c.kind === 'input') turn.stepChars += c.json.length
       yield c
     }
     const r = await stream.result
+    await thought()
     turn.doneTokens += r.usage?.output_tokens ?? Math.round(turn.stepChars / 4)
     turn.stepChars = 0
     return r
@@ -220,12 +254,40 @@ export const register: Register = on => {
 
   // Working line: Night City words (claude.spinner); on the terminal the mod draws the
   // whole line with the scanner (claude.workline), repainted on a calm clock.
+  let spinner: number | undefined // the desktop app's animation: one per run
+  let ticker: { cancel: () => void } | undefined // redraws its numbers once a second
+  let idle = 0 // seconds since it was last drawn
   on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
     const s = await settings($)
     const word = isOn(s, 'spinner') ? (LINES.spinner[hash(e.props.word) % LINES.spinner.length] ?? e.props.word) : e.props.word
     if (e.surface !== 'terminal' || !isOn(s, 'workline')) {
-      return next(e.props.message !== null ? e : { ...e, props: { ...e.props, word } })
+      const line = await next(e.props.message !== null ? e : { ...e, props: { ...e.props, word } })
+      if (e.surface !== 'desktop' || !isOn(s, 'desktop') || !isOn(s, 'workline')) return line
+      // Beside the app's own words, and no taller than its one row: anything taller breaks the
+      // running panel. The app leaves its time and tokens out there, so they are drawn here.
+      const { Box, Svg, Text } = $.ui.resolve(e)
+      const now = await $.clock.now()
+      turn.start ||= now
+      idle = 0
+      ticker ??= $.clock.every(1000, () => {
+        idle += 1
+        if (idle <= 3) return $.ui.invalidate('ui.render')
+        ticker?.cancel() // not drawn for a while: the run is over
+        ticker = undefined
+      })
+      spinner ??= Math.floor(Math.random() * SPINNERS.length)
+      const spin = SPINNERS[spinner]!
+      return (
+        <Box flexDirection="row" alignItems="center" gap={1}>
+          <Box flexShrink={0}>
+            <Svg source={spin.source} alt={spin.alt} width={WIDTH} height={HEIGHT} />
+          </Box>
+          {line}
+          <Text color={C.grey} wrap="truncate">{stats(now)}</Text>
+        </Box>
+      )
     }
+
     const { Box, Raster } = $.ui.resolve(e)
     const requestId = e.requestId
     const now = await $.clock.now()
@@ -349,8 +411,12 @@ export const register: Register = on => {
   })
 
   // Frames: your prompts in a rounded dark-red box, tool calls in a quieter one.
+  // The desktop look styles the app's own rows instead, so these stay out of its way there.
+  const styled = (surface: string, s: Settings) => surface === 'desktop' && isOn(s, 'desktop')
+
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    if (e.props.origin.kind !== 'composer' || e.props.isExpanded || !isOn(await settings($), 'frames')) return next(e)
+    const s = await settings($)
+    if (e.props.origin.kind !== 'composer' || e.props.isExpanded || !isOn(s, 'frames') || styled(e.surface, s)) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box borderStyle="round" borderColor={C.deep} backgroundColor={C.panel} paddingX={1}>
@@ -361,7 +427,8 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
-    if (!isOn(await settings($), 'frames')) return next(e)
+    const s = await settings($)
+    if (!isOn(s, 'frames') || styled(e.surface, s)) return next(e)
     const { Box } = $.ui.resolve(e)
     const row = await next(e)
     const color = e.props.isErrored ? C.pink : e.props.isRunning ? C.cyan : C.deep
@@ -378,16 +445,47 @@ export const register: Register = on => {
     tools = 0
     return next(e)
   })
-  on('tool.call', ($, e, next) => {
+  on('tool.call', async ($, e, next) => {
     tools += 1
-    return next(e)
+    gig.tools += 1
+    const r = await next(e)
+    // Tests and commits pay extra.
+    const line = e.tool === 'Bash' || e.tool === 'PowerShell' ? String((e as { command?: unknown }).command ?? '') : ''
+    const inBackground = (r.result as { backgroundTaskId?: string } | null | undefined)?.backgroundTaskId !== undefined
+    if (!line || r.deny !== undefined || inBackground) return r
+    const text = r.text ?? ''
+    if (!r.isError && isCommit(line)) gig.committed = true
+    if (isTest(line)) {
+      // an error without an exit code is a run that was stopped or refused, not a failed test
+      if (saysFailed(text) || (r.isError && /exit code/i.test(text))) gig.passed = false
+      else if (!r.isError) gig.passed = true
+    }
+    return r
   })
   on('turn.complete', async ($, e, next) => {
     lastSeconds = Math.round(((await $.clock.now()) - startedAt) / 1000)
+    if (e.agentId !== undefined) return next(e)
+    spinner = undefined
+    const done = gig
+    gig = { tools: 0, passed: false, committed: false }
+    if (e.reason === 'answer' && done.tools > 0 && isOn(await settings($), 'cred')) {
+      try {
+        const won = await pay($, { ...done, seconds: e.durationMs / 1000 })
+        if (won) {
+          cred = won.cred
+          const level = levelOf(cred.xp)
+          $.ui.toast(`Gig done · +${money(won.eddies)} · +${won.xp} cred${won.isLevelUp ? ` · LEVEL ${level}: ${titleOf(level)}` : ''}`)
+        }
+      } catch {
+        // no store here: this gig goes unpaid
+      }
+    }
     return next(e)
   })
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
-    if (e.props.isManaged || !isOn(await settings($), 'statusbar')) return next(e)
+    const s = await settings($)
+    if (e.props.isManaged || !isOn(s, 'statusbar')) return next(e)
+    if (isOn(s, 'cred')) cred ??= await load($).catch(() => undefined)
     const { Box, Text } = $.ui.resolve(e)
     const folder = cwd.split(/^[A-Za-z]:|^\\\\/.test(cwd) ? /[\\/]/ : '/').filter(Boolean).pop() ?? '~'
     const busy = e.props.isWorking
@@ -403,6 +501,7 @@ export const register: Register = on => {
           <Text backgroundColor={state.bg} color={C.red}>{SEP}</Text>
           <Text backgroundColor={state.bg} color={state.fg} bold>{state.label}</Text>
           <Text color={state.bg}>{SEP}</Text>
+          {cred ? <Text color={C.yellow}>{` LV ${levelOf(cred.xp)} `}</Text> : null}
         </Box>
         {command}
       </Box>
@@ -424,4 +523,9 @@ const FEATURES: Array<[string, string]> = [
   ['codeframes', 'bar and language tag on code blocks'],
   ['frames', 'boxes around prompts and tool calls'],
   ['statusbar', 'folder + ready/working bar'],
+  ['cred', 'street cred and eddies for finished gigs (/cred)'],
+  ['ice', 'asks you before commands that destroy work'],
+  ['desktop', 'desktop app: colors, message boxes, sounds'],
+  ['scene', 'desktop app: moving Night City behind the chat'],
+  ['living', 'desktop app: the sky changes every hour of the day'],
 ]

@@ -11,7 +11,7 @@ import { LINES } from './lines'
 export type Settings = Readonly<Record<string, string>>
 
 /** The Claude features that tell jokes: off in a .cyberquiet folder. */
-export const JOKES = ['spinner', 'done', 'hint', 'tips', 'quips'] as const
+export const JOKES = ['spinner', 'done', 'hint', 'tips', 'quips', 'cred'] as const
 
 export const parse = (text: string): Settings => {
   const out: Record<string, string> = {}
