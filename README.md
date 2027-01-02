@@ -1,14 +1,30 @@
 # CyberClaude 2077
 
-A Night City skin for the Claude desktop app, on Windows and Mac. It dresses up the Code tab, and there's a matching look for your [terminal](#in-the-terminal) if you want it.
+**A living Night City behind your chat, and ten Cyberpunk animations while Claude works.** A skin for the Claude desktop app, on Windows and Mac. It dresses up the Code tab, and there's a matching look for your [terminal](#in-the-terminal) if you want it.
 
 <img src="docs/screenshots/city.svg" width="100%" alt="Night City at dusk, the moving backdrop behind the chat">
 
-*The city that runs behind your chat, here at 18:00. In the app it sits under a layer of dark glass, so it looks darker than this.*
+*The city that runs behind your chat, here at 18:00. The pictures on this page are at full brightness; the app dims the city so your words stay easy to read.*
 
 I spend most of my day talking to Claude, and the stock look got old. So I gave it a city: rain, neon, a pixel-art Claude in a street jacket, and a pile of sarcastic one-liners. It started in the terminal and has since moved into the desktop app.
 
 Every piece can be switched off on its own, so you can keep the colors and drop the jokes, or the other way round.
+
+## The background: a city that keeps your hours
+
+Rain falls, traffic runs on two highways, searchlights sweep, a hologram fish swims past and Claude sits on his roof. The sky changes every hour with your clock: 24 of them, with a sun and a moon.
+
+| 03:00 | 07:00 |
+| --- | --- |
+| <img src="docs/screenshots/sky-03.svg" width="100%" alt="The city at 03:00 under a high moon"> | <img src="docs/screenshots/sky-07.svg" width="100%" alt="The city at 07:00, the sky turning warm at sunrise"> |
+| **13:00** | **21:00** |
+| <img src="docs/screenshots/sky-13.svg" width="100%" alt="The city at 13:00 with the sun up"> | <img src="docs/screenshots/sky-21.svg" width="100%" alt="The city at 21:00 with the moon rising"> |
+
+## The animations: a new one for each run
+
+While Claude works, one of these ten plays in the running line, next to the time, tokens and thinking time. Each run picks one at random and keeps it to the end.
+
+<img src="docs/screenshots/animations.svg" width="100%" alt="The ten animations: breach protocol, daemon upload, cyberdeck boot, ICE wall, Relic glitch, katana slash, quickhack ring, gig accepted, overheat meter and Blackwall">
 
 ## What you get
 
@@ -16,11 +32,10 @@ Every piece can be switched off on its own, so you can keep the colors and drop 
 
 It ships as a Claude Code mod and shows in the app's Code tab.
 
-- **A moving Night City behind the chat**: rain, traffic on two highways, searchlights, a hologram fish, and Claude on his roof. The bright parts sit at the sides, so the middle stays calm behind your words
-- **24 skies, one for each hour**, with a sun and a moon. Work at 3 AM and it's 3 AM there too
+- **[The moving city](#the-background-a-city-that-keeps-your-hours)** behind the chat. The bright parts sit at the sides, so the middle stays calm behind your words
+- **[The ten animations](#the-animations-a-new-one-for-each-run)** in the running line
 - **CyberClaude colors** on the whole session: near-black surfaces, cyan accents, and red, green and yellow where they mean something
 - **Cut-corner message boxes** for your prompts and Claude's replies, and small dark tags for tool calls
-- **A new animation for each run**: one of ten small Cyberpunk strips in the running line, next to the time, tokens and thinking time
 - **Sounds**: rain, a low hum and short blips, silent until you press the speaker in the session's title bar
 
 It's dark only.
@@ -287,7 +302,7 @@ Uninstall removes the zshrc block, the git include, the kitty block, the iTerm p
 
 ```
 claude/plugin/             the mod: the desktop app's look and Claude Code's (TypeScript, with tests)
-art/                       pixel art, and the desktop app's city (make_scene.py)
+art/                       pixel art, and the desktop app's city (make_scene.py) and this page's moving pictures (make_showcase.mjs)
 install.sh, uninstall.sh   setup and removal
 install.ps1, uninstall.ps1 the same for Windows
 windows/                   PowerShell side, the WezTerm setup, and the Windows Terminal profile maker
