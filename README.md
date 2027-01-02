@@ -1,46 +1,55 @@
 # CyberClaude 2077
 
-A Night City skin for your terminal and for Claude Code, on a Mac or on [Windows](#windows).
+A Night City skin for the Claude desktop app, on Windows and Mac. It dresses up the Code tab, and there's a matching look for your [terminal](#in-the-terminal) if you want it.
 
-I spend most of my day in iTerm and kitty talking to Claude, and the stock look got old. So I dressed the whole thing up in Cyberpunk colors: deep reds, cyan, a bit of yellow, a pixel-art Claude in a jacket, and a pile of sarcastic one-liners. Then I kept going, and it turned into this.
+![Night City at dusk, the moving backdrop behind the chat](docs/screenshots/city.svg)
+
+*The city that runs behind your chat, here at 18:00. In the app it sits under a layer of dark glass, so it looks darker than this.*
+
+I spend most of my day talking to Claude, and the stock look got old. So I gave it a city: rain, neon, a pixel-art Claude in a street jacket, and a pile of sarcastic one-liners. It started in the terminal and has since moved into the desktop app.
 
 Every piece can be switched off on its own, so you can keep the colors and drop the jokes, or the other way round.
 
-![Claude Code start screen](docs/screenshots/claude-start.png)
-
 ## What you get
 
-**In Claude Code** (it ships as a Claude Code mod):
+### In the desktop app
 
-- A pixel-art start screen: Claude in a street jacket, a big title sized to your window, and a random line that knows what time it is ("It's 03:12. Night City's finest hour. Go to sleep, choom.")
-- A working line with a small scanner animation, a running clock and a token count, plus 69 Night City spinner words
+It ships as a Claude Code mod and shows in the app's Code tab.
+
+- **A moving Night City behind the chat**: rain, traffic on two highways, searchlights, a hologram fish, and Claude on his roof. The bright parts sit at the sides, so the middle stays calm behind your words
+- **24 skies, one for each hour**, with a sun and a moon. Work at 3 AM and it's 3 AM there too
+- **CyberClaude colors** on the whole session: near-black surfaces, cyan accents, and red, green and yellow where they mean something
+- **Cut-corner message boxes** for your prompts and Claude's replies, and small dark tags for tool calls
+- **A new animation for each run**: one of ten small Cyberpunk strips in the running line, next to the time, tokens and thinking time
+- **Sounds**: rain, a low hum and short blips, silent until you press the speaker in the session's title bar
+
+It's dark only.
+
+**No city on Windows?** Turn on Settings > Personalization > Colors > Transparency effects, then quit Claude fully (tray icon too) and reopen it. With that setting off, the app hides the city.
+
+### In the app and the terminal
+
+- **Street cred**: every reply that used tools is a gig that pays eddies and cred, with extra for passing tests and commits. Levels run from Street Kid to Night City Legend; `/cred` shows yours
+- **Black ICE**: a question before a command that destroys work for good, like `git reset --hard`, a force push or a recursive delete, in auto mode too. It's a reminder that matches common commands, not a security barrier, and it stays out of runs where nobody can answer, like `claude -p`
+- 69 Night City words for when Claude is working
+- Pop-ups when a limit passes 90%, and small jokes after `/compact` and `/clear`
+- `/cyber` lists every piece and whether it's on
+
+### In the terminal
+
+The same mod dresses up Claude Code in a terminal:
+
+- A pixel-art start screen: Claude in his jacket, a big title sized to your window, and a random line that knows what time it is ("It's 03:12. Night City's finest hour. Go to sleep, choom.")
+- A working line with a small scanner animation, a running clock and a token count
 - "Chromed it in 8s" after each reply instead of the usual done message
 - Code blocks with a red side bar and a language tag
 - A red/cyan bar showing the folder and whether Claude is working or ready
-- Two meters under the prompt: how full the context is, and your 5-hour and weekly limits, each with its reset time
-- Pop-ups when a limit passes 90%, and small jokes after `/compact` and `/clear`
-- Street cred: every reply that used tools is a gig that pays eddies and cred, with extra for passing tests and commits. Levels run from Street Kid to Night City Legend; `/cred` shows yours (`cyber off claude.cred` stops it)
-- Black ICE: a question before a command that destroys work for good, like `git reset --hard`, a force push or a recursive delete, in auto mode too. It's a reminder that matches common commands, not a security barrier, and it stays out of runs where nobody can answer, like `claude -p` (`cyber off claude.ice` stops it)
-- A `/cyber` command that lists all of the above and what's on
 
-![Claude working](docs/screenshots/claude-work-working.png)
+![Claude Code start screen in the terminal](docs/screenshots/claude-start.png)
 
-![A finished reply](docs/screenshots/claude-work.png)
+The [full setup](#the-terminal-too) also dresses up the terminal itself:
 
-**In the Claude desktop app** (the same mod, in the Code tab):
-
-- CyberClaude colors on the whole session: near-black surfaces, cyan accents, red, green and yellow where they mean something
-- A moving Night City behind the chat: rain, lit windows, passing cars, and the pixel-art Claude on a roof under his sign
-- The city keeps your hours: 24 skies, one for each hour, with a sun and a moon that cross it (`cyber off claude.living` keeps it always midnight)
-- Your prompts and Claude's replies in cut-corner boxes, tool calls in small dark tags
-- Rain, a low hum and short blips, silent until you press the speaker in the session's title bar
-
-No city on Windows? Turn on Settings > Personalization > Colors > Transparency effects, then quit Claude fully (tray icon too) and reopen it. With that setting off, the app hides the city.
-
-It's dark only. Turn it off with `cyber off claude.desktop`, or keep the colors and stop the city with `cyber off claude.scene`. `claude.frames` and `sound` work here too.
-
-**In the terminal:**
-
+- Two meters under Claude's prompt: how full the context is, and your 5-hour and weekly limits, each with its reset time
 - A one-line welcome when you open a window (also time-aware: Friday afternoons get their own lines)
 - A two-line prompt (Starship), colored `ls` with icons (lsd), and `cat` with syntax colors (bat)
 - When a command fails you get a sarcastic line. For typos, it says "command not found" and suggests what you probably meant
@@ -50,23 +59,44 @@ It's dark only. Turn it off with `cyber off claude.desktop`, or keep the colors 
 - A line when you quit Claude telling you how long you were jacked in
 - An iTerm profile with the colors, and three faint background designs to pick from
 - Three color palettes: `neon` (default), `soft` for bright rooms and long sessions, `contrast` on pure black
-- Or kitty: the same colors and font, split panes, tab cards down the left side with git branch and Claude status (or one compact line each), shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#kitty))
+- Or kitty: the same colors and font, split panes, tab cards down the left side with git branch and Claude status (or one compact line each), shortcuts for tabs and prompts, a keyboard link picker and a drop-down terminal (see [kitty](#the-terminal-on-a-mac-kitty))
 - `cyber rain`: digital-rain screensaver, any key stops it
 
 ![The terminal](docs/screenshots/shell.png)
 
 ## Install
 
-**Only the Claude Code mod**, without the terminal theme, the status line under the prompt or the `cyber` command? In Claude Code:
+### The desktop app
+
+You need the `claude` command ([Claude Code](https://claude.com/claude-code)) for this step. In any terminal:
+
+```sh
+claude plugin marketplace add SafekOmmo/CyberClaude-2077
+claude plugin install cyberclaude@cyberclaude
+```
+
+Then quit the Claude app completely (on Windows, from the tray icon too) and reopen it. Open a session in the Code tab and you're in Night City.
+
+To switch pieces off, put lines like these in `~/.config/cyberclaude/settings.conf` (make the file if it isn't there) and restart the app:
 
 ```
-/plugin marketplace add SafekOmmo/CyberClaude-2077
-/plugin install cyberclaude@cyberclaude
+claude.scene = off     # no city, keep the colors
+claude.living = off    # the city stays at midnight
+claude.workline = off  # no animation in the running line
+claude.frames = off    # no message boxes
+claude.cred = off      # no street cred
+claude.ice = off       # no Black ICE questions
+sound = off            # no sounds
+claude.desktop = off   # the app's own look back
 ```
 
-For everything, use the installer below instead (not both: it adds the mod itself).
+To remove it: `claude plugin uninstall cyberclaude@cyberclaude`.
 
-On Windows, go to [Windows](#windows). On a Mac you need [iTerm2](https://iterm2.com) or [kitty](https://sw.kovidgoyal.net/kitty/) (or both) and zsh (the default shell). Claude Code is optional: without it you just get the terminal half.
+### The terminal too
+
+This sets up everything: the same mod, the terminal theme, and the `cyber` command that flips all these switches for you. Use it instead of the two commands above, not as well: it adds the mod itself.
+
+On Windows, go to [The terminal on Windows](#the-terminal-on-windows). On a Mac you need [iTerm2](https://iterm2.com) or [kitty](https://sw.kovidgoyal.net/kitty/) (or both) and zsh (the default shell). Claude Code is optional: without it you just get the terminal half.
 
 ```sh
 git clone https://github.com/SafekOmmo/CyberClaude-2077 ~/.cyberclaude
@@ -81,7 +111,7 @@ It changes nothing it doesn't tell you about. Your `~/.zshrc` gets one marked bl
 
 To get the full look in iTerm, pick the **CyberClaude** profile (Settings → Profiles → CyberClaude → Other Actions → Set as Default). The installer can do that for you; it waits until you quit iTerm, because iTerm overwrites its settings on the way out.
 
-## Windows
+## The terminal on Windows
 
 Works in PowerShell (5.1, which comes with Windows, and 7), in two terminals:
 
@@ -123,7 +153,7 @@ What's different from the Mac:
 - When you're in another app, "job done" is a notification in WezTerm and a flash on the taskbar in Windows Terminal.
 - Not there: the tab bar on the left, tab cards, session tools, the folder badge and `quiet.focus`. For a drop-down terminal, Windows Terminal has its own: Win+`.
 
-## kitty
+## The terminal on a Mac: kitty
 
 If kitty is installed, the installer adds one block to the end of `~/.config/kitty/kitty.conf` that includes `kitty/cyberclaude.conf`. It gives you the same colors and font as the iTerm profile (no ligatures, no transparency, no blur: they made scrolling choppy), the welcome line, the tab titles, the quiet "job done" ping and the jack-in blip, and the tab that turns red while a long command runs. Because the block comes last, it wins over anything above it in your config. Remove it with `cyber uninstall`.
 
@@ -256,6 +286,8 @@ Uninstall removes the zshrc block, the git include, the kitty block, the iTerm p
 ## What's in here
 
 ```
+claude/plugin/             the mod: the desktop app's look and Claude Code's (TypeScript, with tests)
+art/                       pixel art, and the desktop app's city (make_scene.py)
 install.sh, uninstall.sh   setup and removal
 install.ps1, uninstall.ps1 the same for Windows
 windows/                   PowerShell side, the WezTerm setup, and the Windows Terminal profile maker
@@ -266,10 +298,8 @@ prompt/starship.toml       the prompt
 extras/                    colors for lsd, bat, git and Yazi
 iterm/                     the iTerm profile, background designs and their generator
 kitty/                     the kitty settings (colors, tabs, splits, shortcuts) and the drop-down terminal
-claude/plugin/             the Claude Code mod (TypeScript, with tests)
 claude/statusline.sh       the meters under the Claude prompt (statusline.py on Windows)
 claude/theme.json          the Claude Code color theme
-art/                       pixel-art source for the start screen, and the desktop app's city (make_scene.py)
 sounds/                    the two tiny sound effects
 ```
 
@@ -277,8 +307,9 @@ Everything except the mod is plain zsh, bash, PowerShell, Lua or Python with no 
 
 ## Notes
 
-- Built and used on an Intel Mac with macOS 15, iTerm2 and kitty 0.51. Apple Silicon should be fine. The Windows version is new in 1.6.0, tested on Windows 11. Linux and other terminals aren't tested; the Claude mod and most shell bits might work, the iTerm and kitty parts won't. In kitty there is no folder badge and no background line art (those are iTerm features).
-- The Claude part needs a recent Claude Code with mod support. If `claude plugin` doesn't exist on yours, run `claude update`.
+- The desktop look is new in 1.7.0 and was tested on Windows 11. It hasn't been tested on a Mac yet.
+- The terminal part was built and used on an Intel Mac with macOS 15, iTerm2 and kitty 0.51. Apple Silicon should be fine. The Windows version is new in 1.6.0, tested on Windows 11. Linux and other terminals aren't tested; the Claude mod and most shell bits might work, the iTerm and kitty parts won't. In kitty there is no folder badge and no background line art (those are iTerm features).
+- The mod needs a recent Claude app, or a recent Claude Code with mod support. If `claude plugin` doesn't exist on yours, run `claude update`.
 - The pixel art and all the lines are original. No game assets, logos or fonts are used.
 
 This is an unofficial fan project. It isn't affiliated with or endorsed by CD PROJEKT RED or Anthropic. Cyberpunk 2077 is a trademark of CD PROJEKT S.A.

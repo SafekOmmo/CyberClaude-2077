@@ -5,7 +5,7 @@
     {
       "name": "cyberclaude",
       "source": "./claude/plugin/cyberclaude",
-      "description": "A Night City skin for Claude Code: pixel-art start screen, scanner working line, street-talk words, frames and limit warnings."
+      "description": "A Night City skin for the Claude desktop app: a moving city behind the chat that follows your clock, neon colors, animated running line, street cred. Also dresses up Claude Code in the terminal."
     }
   ]
 }
