@@ -2,7 +2,7 @@ import type { EngineInterface, On, ThemeMessageRule, ThemeSetArgs, ThemeSound, T
 
 import { makeColors } from './make-colors.js'
 import { C } from './palette'
-import { city, type CityEvent, type Sky } from './scene'
+import { city, type Sky } from './scene'
 import { on as isOn, settings, type Settings } from './settings'
 
 // The Claude desktop app: the same Night City, as the app's own theme. Colors for every
@@ -119,27 +119,13 @@ export async function wear($: EngineInterface): Promise<void> {
   }
 }
 
-// The living city: the sky follows the clock, and tests set off fireworks or sirens for a while.
-// A redraw swaps the drawing and restarts its motion, so it happens only when one of them changes.
-const HOLD_MS: Record<CityEvent, number> = { fireworks: 20_000, police: 40_000 }
-const living: { isDrawn: boolean; sky: Sky; event?: CityEvent; end?: { cancel: () => void } } = { isDrawn: false, sky: 'night' }
+// The living city: the sky follows the clock. A new sky swaps the drawing and restarts its motion,
+// so it is asked for only when the hour changes it.
+const living: { isDrawn: boolean; sky: Sky } = { isDrawn: false, sky: 'night' }
 
 export const skyAt = (hour: number): Sky => (hour < 5 || hour >= 20 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : 'dusk')
 async function skyNow($: EngineInterface): Promise<Sky> {
   return skyAt(new Date(await $.clock.now()).getHours())
-}
-
-/** Something happened in the city. Nothing to do where the living city isn't drawn. */
-export function happen($: EngineInterface, event: CityEvent): void {
-  if (!living.isDrawn) return
-  living.end?.cancel()
-  living.end = $.clock.after(HOLD_MS[event], () => {
-    living.event = undefined
-    $.ui.invalidate('ui.render')
-  })
-  if (living.event === event) return
-  living.event = event
-  $.ui.invalidate('ui.render')
 }
 
 /** Draws the city behind the chat. */
@@ -156,6 +142,6 @@ export function desktop(on: On): void {
         })
       }
     }
-    return <Svg source={city(living.sky, living.event)} alt="Night City in the rain, with a pixel-art Claude on a roof" isInteractive />
+    return <Svg source={city(living.sky)} alt="Night City in the rain, with a pixel-art Claude on a roof" isInteractive />
   })
 }

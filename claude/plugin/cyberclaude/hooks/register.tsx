@@ -2,7 +2,7 @@ import type { Register } from 'claude-code'
 
 import { CLAUDE, LETTERS_WIDTH, TITLE_B, TITLE_B_M, TITLE_B_S, type Picture, type Run } from './art'
 import { levelOf, load, money, pay, sheet, titleOf, type Cred } from './cred'
-import { desktop, happen, wear } from './desktop'
+import { desktop, wear } from './desktop'
 import { LINES } from './lines'
 import { C } from './palette'
 import { DAYS, fill, hash, hhmm, pick, welcomeLine } from './pick'
@@ -449,7 +449,7 @@ export const register: Register = on => {
     tools += 1
     gig.tools += 1
     const r = await next(e)
-    // Tests and commits pay extra, and the desktop city reacts to tests.
+    // Tests and commits pay extra.
     const line = e.tool === 'Bash' || e.tool === 'PowerShell' ? String((e as { command?: unknown }).command ?? '') : ''
     const inBackground = (r.result as { backgroundTaskId?: string } | null | undefined)?.backgroundTaskId !== undefined
     if (!line || r.deny !== undefined || inBackground) return r
@@ -457,13 +457,8 @@ export const register: Register = on => {
     if (!r.isError && isCommit(line)) gig.committed = true
     if (isTest(line)) {
       // an error without an exit code is a run that was stopped or refused, not a failed test
-      if (saysFailed(text) || (r.isError && /exit code/i.test(text))) {
-        gig.passed = false
-        happen($, 'police')
-      } else if (!r.isError) {
-        gig.passed = true
-        happen($, 'fireworks')
-      }
+      if (saysFailed(text) || (r.isError && /exit code/i.test(text))) gig.passed = false
+      else if (!r.isError) gig.passed = true
     }
     return r
   })
@@ -473,7 +468,6 @@ export const register: Register = on => {
     spinner = undefined
     const done = gig
     gig = { tools: 0, passed: false, committed: false }
-    if (e.reason === 'error') happen($, 'police')
     if (e.reason === 'answer' && done.tools > 0 && isOn(await settings($), 'cred')) {
       try {
         const won = await pay($, { ...done, seconds: e.durationMs / 1000 })
@@ -533,5 +527,5 @@ const FEATURES: Array<[string, string]> = [
   ['ice', 'asks you before commands that destroy work'],
   ['desktop', 'desktop app: colors, message boxes, sounds'],
   ['scene', 'desktop app: moving Night City behind the chat'],
-  ['living', 'desktop app: the city follows the time and your tests'],
+  ['living', 'desktop app: the sky follows the time of day'],
 ]

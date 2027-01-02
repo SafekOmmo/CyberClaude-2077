@@ -93,7 +93,7 @@ FEATURES = [
     ("claude.ice", "Claude Code", "asks you before commands that destroy work", "on", ON_OFF),
     ("claude.desktop", "Claude desktop app", "colors, message boxes and sounds", "on", ON_OFF),
     ("claude.scene", "Claude desktop app", "moving Night City behind the chat", "on", ON_OFF),
-    ("claude.living", "Claude desktop app", "the city follows the time and your tests", "on", ON_OFF),
+    ("claude.living", "Claude desktop app", "the sky follows the time of day", "on", ON_OFF),
 ]
 if WINDOWS:  # the switches that do something there, under the names of the terminals there
     _groups = {"iTerm + kitty": "Windows Terminal + WezTerm", "kitty": "WezTerm"}

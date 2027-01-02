@@ -115,40 +115,11 @@ test('ICE asks a person, keeps a deny, and stays out of unattended runs', async 
   expect((await check('git reset --hard', 'person')).decision).toBe('deny')
 })
 
-test('passing tests set off fireworks, failing ones the police, and both end', async ($, on) => {
-  mock.env(on, { HOME: '/home/merc' })
-  const clock = mock.clock(on, { now: 0 })
-  let text = '5 passed'
-  on('tool.call', () => ({ result: {}, text }) as never)
-  const ui = await $.ui.mount({
-    plugin: 'cyberclaude',
-    surface: 'desktop',
-    component: 'Backdrop',
-    requestId: 'backdrop',
-    props: { scene: 'night-city', plugin: 'cyberclaude', glass: false },
-  })
-  const source = async () => String(((await ui.find({ type: 'Svg' })) as { props?: { source?: unknown } } | undefined)?.props?.source)
-  const run = () => $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
-  const calm = await source()
-  await run()
-  expect((await source()).includes('burst')).toBe(true)
-  await clock.advance(20_000)
-  expect(await source()).toBe(calm)
-  text = '4 passed, 1 failed'
-  await run()
-  expect((await source()).includes('siren')).toBe(true)
-  await clock.advance(40_000)
-  expect(await source()).toBe(calm)
-  await ui.unmount()
-})
-
 test('the city follows the clock, and every version fits', async () => {
   expect([3, 6, 12, 18, 22].map(skyAt)).toEqual(['night', 'dawn', 'day', 'dusk', 'night'])
   for (const sky of ['night', 'dawn', 'day', 'dusk'] as const) {
-    for (const event of [undefined, 'fireworks', 'police'] as const) {
-      const svg = city(sky, event)
-      expect(svg.length).toBeLessThan(55_000)
-      expect(svg.endsWith('</svg>')).toBe(true)
-    }
+    const svg = city(sky)
+    expect(svg.length).toBeLessThan(55_000)
+    expect(svg.endsWith('</svg>')).toBe(true)
   }
 })
